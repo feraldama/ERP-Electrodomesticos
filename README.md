@@ -67,11 +67,11 @@ pnpm db:seed       # carga modulos, programas, roles y un usuario admin
 ### 5. Levantar todo
 
 ```bash
-pnpm dev           # api (4000) + web (3000) en paralelo
+pnpm dev           # api (3009) + web (3012) en paralelo
 ```
 
-- Web: http://localhost:3000
-- API: http://localhost:4000/api/health
+- Web: http://localhost:3012
+- API: http://localhost:3009/api/health
 
 Usuario inicial (tras el seed): **admin / admin123**.
 
