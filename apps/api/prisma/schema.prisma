@@ -450,6 +450,7 @@ model Article {
   stocks                  StockByWarehouse[]
   movements               StockMovement[]
   costHistory             ArticleCostHistory[]
+  costLayers              CostLayer[]
   serials                 ArticleSerial[]
   purchaseItems           PurchaseInvoiceItem[]
   salesItems              SalesInvoiceItem[]
@@ -561,6 +562,52 @@ model ArticleCostHistory {
 }
 
 // Numero de serie / IMEI por unidad (electronicos)
+// Costeo FIFO: cada ingreso de stock con costo (compra, ajuste positivo, devolucion
+// de cliente, apertura) es una capa. Los egresos consumen las capas mas antiguas
+// primero. Las capas son globales por articulo (no por deposito): las
+// transferencias no las tocan.
+model CostLayer {
+  id               Int      @id @default(autoincrement())
+  articleId        Int
+  fecha            DateTime @default(now())
+  cantidadInicial  Decimal  @db.Decimal(18, 4)
+  cantidadRestante Decimal  @db.Decimal(18, 4)
+  costoUnitario    Decimal  @db.Decimal(18, 4) // neto (sin IVA)
+  // Documento que la creo: COMPRA (origenId = PurchaseInvoice.id), AJUSTE,
+  // DEVOLUCION_VENTA (nota de credito de venta), APERTURA.
+  origenTipo       String
+  origenId         Int?
+
+  article      Article                @relation(fields: [articleId], references: [id])
+  consumptions CostLayerConsumption[]
+
+  @@index([articleId, fecha, id])
+  @@index([origenTipo, origenId])
+  @@map("cost_layers")
+}
+
+// Que capas consumio cada egreso (venta, ajuste negativo, devolucion a proveedor).
+// Permite revertir exacto al anular y calcular el costo FIFO de la salida.
+model CostLayerConsumption {
+  id            Int      @id @default(autoincrement())
+  layerId       Int
+  articleId     Int
+  cantidad      Decimal  @db.Decimal(18, 4)
+  costoUnitario Decimal  @db.Decimal(18, 4)
+  // Documento que consumio: VENTA, AJUSTE, NC_COMPRA.
+  origenTipo    String
+  origenId      Int?
+  // Marcado al revertir (anulacion): la cantidad volvio a la capa.
+  revertido     Boolean  @default(false)
+  fecha         DateTime @default(now())
+
+  layer CostLayer @relation(fields: [layerId], references: [id])
+
+  @@index([origenTipo, origenId])
+  @@index([layerId])
+  @@map("cost_layer_consumptions")
+}
+
 model ArticleSerial {
   id                Int          @id @default(autoincrement())
   articleId         Int
