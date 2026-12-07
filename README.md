@@ -85,5 +85,21 @@ Usuario inicial (tras el seed): **admin / admin123**.
 | `pnpm db:migrate`  | Aplica migraciones Prisma                 |
 | `pnpm db:seed`     | Pobla datos iniciales                     |
 | `pnpm db:studio`   | Abre Prisma Studio                        |
+| `pnpm deploy:vps`  | Despliega en la VM el commit actual de master (ver abajo) |
+
+## Despliegue en la VM
+
+`pnpm deploy:vps` despliega el commit actual en un solo paso. Requiere:
+
+- estar en `master`, sin cambios sin commitear y con el commit ya subido a GitHub;
+- `scripts/deploy/deploy.env` con el servidor SSH (copiar de `deploy.env.example`; no se versiona) y la clave cargada en el ssh-agent.
+
+El script `scripts/deploy/remote-deploy.sh`, que corre en la VM, hace en orden:
+
+1. Respaldo de la base (`/var/backups/emiratos/pre-deploy-<sha>-<fecha>.dump`).
+2. Release nuevo en `/opt/emiratos/releases` y build (`scripts/deploy/build.sh`). Si el build falla, se descarta y no cambia nada.
+3. Migraciones (`prisma migrate deploy`) y alta de programas del menu (`prisma/register-*-programs.ts`).
+4. Cambio de version y reinicio. Si la API o la web no responden, vuelve sola a la version anterior.
+5. Limpieza: quedan la version activa y la anterior, y los dos ultimos respaldos `pre-deploy` (los respaldos diarios no se tocan).
 
 La documentacion de arquitectura, modelo de datos y manuales vive en `docs/`, que es local y no se versiona.

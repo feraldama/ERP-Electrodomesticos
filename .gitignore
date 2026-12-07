@@ -55,3 +55,6 @@ tmp/
 
 # Documentacion local (manuales, capturas, notas): no se versiona
 docs/
+
+# Configuracion local del despliegue (servidor)
+scripts/deploy/deploy.env

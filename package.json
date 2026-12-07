@@ -14,7 +14,8 @@
     "db:seed": "pnpm --filter @erp/api prisma:seed",
     "db:studio": "pnpm --filter @erp/api prisma:studio",
     "db:up": "docker compose up -d postgres",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "deploy:vps": "bash scripts/deploy/deploy-vps.sh"
   },
   "engines": {
     "node": ">=20"
