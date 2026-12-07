@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { applyStockMovement } from "./stock.js";
+import { addLayer } from "./fifo.js";
 import { devolverSeriesVenta } from "./serials.js";
 import { desglosarIvaIncluido } from "./iva.js";
 import { agruparPorCategoria, assertPeriodoAbierto } from "./accounting.js";
@@ -159,13 +160,38 @@ export async function createSalesCreditNote(prisma: Prisma.TransactionClient, in
   // Reingreso de stock por cada item devuelto
   if (hasItems) {
     const loteId = randomUUID();
+    // FIFO: lo devuelto reingresa como capa al costo con que salio en la venta
+    // original (o al costo de referencia si la linea no lo tiene).
+    const artsNc = await prisma.article.findMany({
+      where: { id: { in: computed.map((c) => c.articleId) } },
+      select: { id: true, tipo: true, costoActual: true },
+    });
+    const artNc = new Map(artsNc.map((a) => [a.id, a]));
+    const itemsVenta = await prisma.salesInvoiceItem.findMany({
+      where: { invoiceId: invoice.id },
+      select: { articleId: true, costoUnitario: true },
+      orderBy: { id: "asc" },
+    });
     for (const c of computed) {
+      const art = artNc.get(c.articleId);
+      const costoVenta = itemsVenta.find((it) => it.articleId === c.articleId)?.costoUnitario;
+      const costoDevolucion = Number(costoVenta ?? art?.costoActual ?? 0);
+      if (art?.tipo !== "SERVICIO") {
+        await addLayer(prisma, {
+          articleId: c.articleId,
+          cantidad: c.cantidad,
+          costoUnitario: costoDevolucion,
+          origenTipo: "DEVOLUCION_VENTA",
+          origenId: nc.id,
+        });
+      }
       await applyStockMovement(prisma, {
         companyId: input.companyId,
         articleId: c.articleId,
         warehouseId: input.warehouseId!,
         cantidad: c.cantidad, // ingreso
         tipo: "INGRESO",
+        costoUnitario: costoDevolucion,
         origenTipo: "NOTA_CREDITO",
         origenId: nc.id,
         loteId,

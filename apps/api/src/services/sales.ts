@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { CondicionPago, MedioPago, Prisma } from "@prisma/client";
 import { applyStockMovement } from "./stock.js";
+import { consumeLayers, revertConsumptions } from "./fifo.js";
 import { consumirSeriesVenta, revertirSeriesVenta } from "./serials.js";
 import { desglosarIvaIncluido } from "./iva.js";
 import { agruparPorCategoria, assertPeriodoAbierto } from "./accounting.js";
@@ -231,6 +232,22 @@ export async function createSale(prisma: Prisma.TransactionClient, input: Create
     const entregaGrupo = pagosGrupo.reduce((s, p) => s + p.monto, 0);
     const financiado = g.total - entregaGrupo;
 
+    // Costo FIFO de cada linea: consume las capas mas antiguas (rechaza si no
+    // alcanzan). Los SERVICIO no mueven stock: conservan el costo de referencia.
+    // Se consume antes de crear la factura para guardar el costo en el detalle;
+    // los consumos se vinculan a la factura apenas se crea.
+    const costoLinea: number[] = [];
+    const consumos: number[] = [];
+    for (const c of g.computed) {
+      if (byId.get(c.articleId)?.tipo === "SERVICIO") {
+        costoLinea.push(c.costoActual);
+        continue;
+      }
+      const cons = await consumeLayers(prisma, { articleId: c.articleId, cantidad: c.cantidad, origenTipo: "VENTA" });
+      costoLinea.push(cons.costoUnitario);
+      consumos.push(...cons.consumptionIds);
+    }
+
     // Cabecera + detalle + formas de pago
     const invoice = await prisma.salesInvoice.create({
       data: {
@@ -255,13 +272,13 @@ export async function createSale(prisma: Prisma.TransactionClient, input: Create
         observacion: input.observacion ?? null,
         usuarioId: input.usuarioId ?? null,
         items: {
-          create: g.computed.map((c) => ({
+          create: g.computed.map((c, i) => ({
             articleId: c.articleId,
             cantidad: c.cantidad,
             precioUnitario: c.precioUnitario,
             ivaTipo: c.ivaTipo,
             total: c.totalLinea,
-            costoUnitario: c.costoActual, // costo neto (PMP) al vender: base del margen
+            costoUnitario: costoLinea[i], // costo neto FIFO de lo vendido: base del margen
           })),
         },
         payments: {
@@ -270,9 +287,13 @@ export async function createSale(prisma: Prisma.TransactionClient, input: Create
       },
     });
 
+    if (consumos.length) {
+      await prisma.costLayerConsumption.updateMany({ where: { id: { in: consumos } }, data: { origenId: invoice.id } });
+    }
+
     // Descarga de stock (egreso) por cada item PRODUCTO (los SERVICIO no mueven stock)
     const loteId = randomUUID();
-    for (const c of g.computed) {
+    for (const [i, c] of g.computed.entries()) {
       const art = byId.get(c.articleId);
       if (art?.tipo === "SERVICIO") continue;
       await applyStockMovement(prisma, {
@@ -281,7 +302,7 @@ export async function createSale(prisma: Prisma.TransactionClient, input: Create
         warehouseId: input.warehouseId,
         cantidad: -c.cantidad, // egreso
         tipo: "EGRESO",
-        costoUnitario: c.costoActual,
+        costoUnitario: costoLinea[i],
         origenTipo: "VENTA",
         origenId: invoice.id,
         loteId,
@@ -448,6 +469,9 @@ export async function anularSale(prisma: Prisma.TransactionClient, input: Anular
     select: { id: true },
   });
   if (cobroAplicado) throw new Error("La venta tiene cobros aplicados; revertilos antes de anular");
+
+  // FIFO: las unidades vuelven a las mismas capas de las que salieron.
+  await revertConsumptions(prisma, { origenTipo: "VENTA", origenId: invoice.id });
 
   // 1) Reingreso de stock: invierte cada movimiento de la venta
   const movs = await prisma.stockMovement.findMany({
