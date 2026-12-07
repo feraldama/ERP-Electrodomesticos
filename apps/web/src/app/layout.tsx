@@ -1,20 +1,29 @@
 import type { Metadata } from "next";
-import { Fira_Sans, Fira_Code } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import { ToastProvider } from "@/components/ui/Toast";
 import { ConfirmProvider } from "@/components/ui/ConfirmDialog";
 
-const firaSans = Fira_Sans({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+// Fuentes guardadas en el proyecto (src/app/fonts, subconjunto latin de Google
+// Fonts, licencia OFL): el build no depende de descargarlas de Google, que fallaba
+// de forma intermitente en el servidor.
+const firaSans = localFont({
+  src: [
+    { path: "./fonts/FiraSans-300.woff2", weight: "300", style: "normal" },
+    { path: "./fonts/FiraSans-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/FiraSans-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/FiraSans-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/FiraSans-700.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-fira-sans",
   display: "swap",
 });
 
-const firaCode = Fira_Code({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const firaCode = localFont({
+  src: "./fonts/FiraCode-variable.woff2",
+  weight: "300 700",
+  style: "normal",
   variable: "--font-fira-code",
   display: "swap",
 });
