@@ -199,7 +199,9 @@ export default function ArticulosPage() {
     };
     try {
       if (editing) {
-        await api(`/articles/${editing.id}`, { method: "PUT", body: JSON.stringify(payload) });
+        // El costo no se edita (lo mantiene el costeo FIFO): no se envia al actualizar.
+        const { costoActual: _costo, ...cambios } = payload;
+        await api(`/articles/${editing.id}`, { method: "PUT", body: JSON.stringify(cambios) });
         notify("success", "Articulo actualizado");
       } else {
         await api("/articles", { method: "POST", body: JSON.stringify(payload) });

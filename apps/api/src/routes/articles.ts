@@ -136,8 +136,12 @@ articlesRouter.put(
   requirePermission("STKM001"),
   asyncHandler(async (req, res) => {
     // Costeo FIFO: el costo lo mantienen las capas (compras/ajustes), no se edita
-    // a mano. Al crear si se acepta como costo de referencia inicial.
-    const { costoActual: _costoNoEditable, ...data } = articleSchema.partial().parse(req.body);
+    // a mano; si llega, se rechaza para que el cambio no se pierda en silencio.
+    // Al crear si se acepta como costo de referencia inicial.
+    const { costoActual, ...data } = articleSchema.partial().parse(req.body);
+    if (costoActual !== undefined) {
+      throw new HttpError(400, "El costo del articulo lo calcula el costeo FIFO (compras y ajustes); no se edita en la ficha");
+    }
     const article = await prisma.article.update({
       where: { id: Number(req.params.id) },
       data,
