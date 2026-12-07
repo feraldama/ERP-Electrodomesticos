@@ -6,6 +6,7 @@ import { asyncHandler, HttpError } from "../http.js";
 import { authRequired } from "../middleware/auth.js";
 import { companyRequired } from "../middleware/company.js";
 import { applyStockMovement, applyTransfer } from "../services/stock.js";
+import { addLayer, consumeLayers, costoParaIngreso } from "../services/fifo.js";
 import { requirePermission } from "../middleware/permission.js";
 import { parseListParams, paginated, wantsPagination, listOrPaginate, buildWordSearch } from "../lib/listQuery.js";
 
@@ -403,23 +404,40 @@ stockRouter.post(
     if (!warehouse) throw new HttpError(400, "Deposito invalido para la empresa");
 
     const loteId = randomUUID();
-    await prisma.$transaction(async (tx) => {
-      for (const item of data.items) {
-        const signo = item.tipo === "INGRESO" ? 1 : -1;
-        await applyStockMovement(tx, {
-          companyId,
-          articleId: item.articleId,
-          warehouseId: data.warehouseId,
-          cantidad: signo * item.cantidad,
-          tipo: "AJUSTE",
-          costoUnitario: item.costoUnitario ?? null,
-          origenTipo: "AJUSTE",
-          loteId,
-          observacion: data.observacion ?? null,
-          usuarioId: req.auth?.userId ?? null,
-        });
-      }
-    });
+    try {
+      await prisma.$transaction(async (tx) => {
+        for (const item of data.items) {
+          const signo = item.tipo === "INGRESO" ? 1 : -1;
+          // FIFO: el ajuste positivo crea una capa (al costo indicado o, si no se
+          // indica, al de la capa mas reciente); el negativo consume capas y se
+          // rechaza si no alcanzan.
+          let costo: number;
+          if (signo > 0) {
+            costo = item.costoUnitario ?? (await costoParaIngreso(tx, item.articleId));
+            await addLayer(tx, { articleId: item.articleId, cantidad: item.cantidad, costoUnitario: costo, origenTipo: "AJUSTE" });
+          } else {
+            costo = (await consumeLayers(tx, { articleId: item.articleId, cantidad: item.cantidad, origenTipo: "AJUSTE" })).costoUnitario;
+          }
+          await applyStockMovement(tx, {
+            companyId,
+            articleId: item.articleId,
+            warehouseId: data.warehouseId,
+            cantidad: signo * item.cantidad,
+            tipo: "AJUSTE",
+            costoUnitario: costo,
+            origenTipo: "AJUSTE",
+            loteId,
+            observacion: data.observacion ?? null,
+            usuarioId: req.auth?.userId ?? null,
+          });
+        }
+      });
+    } catch (err) {
+      // Rechazos de negocio (ej. FIFO sin stock suficiente) -> 400 con el mensaje.
+      if (err instanceof HttpError) throw err;
+      if (err instanceof Error) throw new HttpError(400, err.message);
+      throw err;
+    }
 
     res.status(201).json({ ok: true, movimientos: data.items.length });
   })
