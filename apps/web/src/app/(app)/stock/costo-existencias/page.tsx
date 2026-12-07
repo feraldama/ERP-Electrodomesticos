@@ -28,7 +28,7 @@ const columns: DataColumn<CostExistenceRow>[] = [
   },
   {
     key: "costo",
-    header: "Costo prom.",
+    header: "Costo FIFO",
     align: "right",
     render: (r) => <span className="font-mono text-slate-600">{money2.format(r.costo)}</span>,
   },
@@ -67,10 +67,10 @@ export default function CostoExistenciasPage() {
     <div>
       <div className="mb-5">
         <div className="flex items-center gap-2">
-          <h1 className="text-xl font-semibold text-foreground">Costo promedio con existencias</h1>
+          <h1 className="text-xl font-semibold text-foreground">Costo FIFO con existencias</h1>
           <span className="font-mono text-xs font-semibold text-slate-400">STKC030</span>
         </div>
-        <p className="text-sm text-slate-500">Existencia total, costo promedio y valorizado por articulo.</p>
+        <p className="text-sm text-slate-500">Existencia total, costo unitario FIFO (capas con saldo) y valorizado por articulo.</p>
       </div>
 
       {/* Filtros */}

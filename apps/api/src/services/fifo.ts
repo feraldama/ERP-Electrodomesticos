@@ -184,3 +184,19 @@ export async function costoParaIngreso(tx: Prisma.TransactionClient, articleId: 
   const art = await tx.article.findUnique({ where: { id: articleId }, select: { costoActual: true } });
   return Number(art?.costoActual ?? 0);
 }
+
+/**
+ * Valor unitario FIFO del stock de cada articulo: valor de sus capas con saldo
+ * dividido su cantidad (sum restante x costo / sum restante). Multiplicado por la
+ * existencia da el valorizado. Los articulos sin capas no figuran en el mapa (el
+ * llamador cae al costo de referencia).
+ */
+export async function valorUnitarioFifo(db: Prisma.TransactionClient, articleIds: number[]): Promise<Map<number, number>> {
+  if (!articleIds.length) return new Map();
+  const rows = await db.$queryRaw<{ articleId: number; cu: number }[]>`
+    SELECT "articleId", (SUM("cantidadRestante" * "costoUnitario") / SUM("cantidadRestante"))::float8 AS cu
+      FROM cost_layers
+     WHERE "cantidadRestante" > 0 AND "articleId" = ANY(${articleIds})
+     GROUP BY "articleId"`;
+  return new Map(rows.map((r) => [r.articleId, round4(r.cu)]));
+}

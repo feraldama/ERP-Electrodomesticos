@@ -135,7 +135,9 @@ articlesRouter.put(
   "/:id",
   requirePermission("STKM001"),
   asyncHandler(async (req, res) => {
-    const data = articleSchema.partial().parse(req.body);
+    // Costeo FIFO: el costo lo mantienen las capas (compras/ajustes), no se edita
+    // a mano. Al crear si se acepta como costo de referencia inicial.
+    const { costoActual: _costoNoEditable, ...data } = articleSchema.partial().parse(req.body);
     const article = await prisma.article.update({
       where: { id: Number(req.params.id) },
       data,

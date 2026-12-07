@@ -13,7 +13,7 @@ Inspirado en el estilo de Century Shift: modulos en tarjetas y, dentro de cada m
 
 ## Modulos
 
-1. **Control de Stock** — articulos, codigos de barra, movimientos entre depositos, costos, ultimas compras, series/IMEI.
+1. **Control de Stock** — articulos, codigos de barra, movimientos entre depositos, costeo FIFO por capas (compras, ventas, devoluciones y ajustes; no se puede egresar mas de lo que cubren las capas), ultimas compras, series/IMEI.
 2. **Compras** — carga de compras, notas de credito recibidas, devoluciones, cuenta corriente proveedor.
 3. **Ventas** — facturacion contado y credito (pagare + cuotas), SIFEN (facturacion electronica Paraguay).
 4. **Finanzas** — personas (cliente/proveedor/empleado), cobro de cuotas, pago a proveedores, cheques, caja.

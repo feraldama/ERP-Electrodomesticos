@@ -336,7 +336,7 @@ export default function HistorialVentasPage() {
             emptyDescription={hayFiltros || list.q ? "Proba ampliando el rango de fechas o quitando filtros." : undefined}
           />
           <p className="mt-2 text-xs text-slate-400">
-            Clic en una fila para ver la factura. Margen = venta sin IVA − costo promedio del articulo al vender.
+            Clic en una fila para ver la factura. Margen = venta sin IVA − costo FIFO de lo vendido.
           </p>
         </>
       ) : (

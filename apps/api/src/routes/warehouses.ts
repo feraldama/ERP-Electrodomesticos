@@ -6,7 +6,7 @@ import { asyncHandler, HttpError } from "../http.js";
 import { authRequired } from "../middleware/auth.js";
 import { companyRequired } from "../middleware/company.js";
 import { applyStockMovement, applyTransfer } from "../services/stock.js";
-import { addLayer, consumeLayers, costoParaIngreso } from "../services/fifo.js";
+import { addLayer, consumeLayers, costoParaIngreso, valorUnitarioFifo } from "../services/fifo.js";
 import { requirePermission } from "../middleware/permission.js";
 import { parseListParams, paginated, wantsPagination, listOrPaginate, buildWordSearch } from "../lib/listQuery.js";
 
@@ -805,9 +805,9 @@ stockRouter.get(
   })
 );
 
-// Costo promedio con existencias (STKC030): una fila por articulo con la existencia
-// total (suma de saldos en los depositos de la empresa), el costo promedio actual y
-// el valorizado (existencia x costo). Filtrable por marca, deposito y busqueda.
+// Costo FIFO con existencias (STKC030): una fila por articulo con la existencia
+// total (suma de saldos en los depositos de la empresa), el costo unitario FIFO del
+// stock (capas con saldo) y el valorizado (existencia x costo). Filtrable por marca, deposito y busqueda.
 // Adaptacion mono-moneda del STKM030 legacy (este ERP no maneja moneda extranjera
 // ni periodos mensuales de stock, por eso esas columnas del legacy no aplican).
 const costExistenceSortable = {
@@ -871,9 +871,11 @@ stockRouter.get(
     });
 
     // Agregacion por articulo + filtro final por existencia (un saldo puede ser 0).
+    // Costo = valor unitario FIFO de las capas con saldo (o el de referencia si no hay).
+    const fifo = await valorUnitarioFifo(prisma, articles.map((a) => a.id));
     let rows: CostExistenceRow[] = articles.map((a) => {
       const existencia = a.stocks.reduce((acc, s) => acc + Number(s.cantidad), 0);
-      const costo = Number(a.costoActual);
+      const costo = fifo.get(a.id) ?? Number(a.costoActual);
       return {
         articleId: a.id,
         codigo: a.codigo,

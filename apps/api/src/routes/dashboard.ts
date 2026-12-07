@@ -28,12 +28,20 @@ dashboardRouter.get(
       prisma.supplier.count({ where: { activo: true } }),
     ]);
 
-    // Valor del stock (cantidad * costo) via raw para la empresa activa
+    // Valor del stock de la empresa activa a costo FIFO: existencia x valor unitario
+    // de las capas con saldo (sin capas cae al costo de referencia del articulo).
     const valorRows = await prisma.$queryRaw<Array<{ valor: number }>>`
-      SELECT COALESCE(SUM(s.cantidad * a."costoActual"), 0)::float8 AS valor
+      WITH capas AS (
+        SELECT "articleId", SUM("cantidadRestante" * "costoUnitario") / SUM("cantidadRestante") AS cu
+          FROM cost_layers
+         WHERE "cantidadRestante" > 0
+         GROUP BY "articleId"
+      )
+      SELECT COALESCE(SUM(s.cantidad * COALESCE(c.cu, a."costoActual")), 0)::float8 AS valor
       FROM stock_by_warehouse s
       JOIN articles a ON a.id = s."articleId"
       JOIN warehouses w ON w.id = s."warehouseId"
+      LEFT JOIN capas c ON c."articleId" = s."articleId"
       WHERE w."companyId" = ${companyId}
     `;
 

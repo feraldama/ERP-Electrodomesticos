@@ -165,8 +165,8 @@ export interface StockSummaryRow {
   stockMinimo: number;
 }
 
-// Fila de "Costo promedio con existencias" (STKC030): existencia total, costo
-// promedio actual y valorizado (existencia x costo) por articulo.
+// Fila de "Costo FIFO con existencias" (STKC030): existencia total, costo
+// unitario FIFO del stock y valorizado (existencia x costo) por articulo.
 export interface CostExistenceRow {
   articleId: number;
   codigo: string;
