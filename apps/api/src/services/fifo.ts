@@ -10,6 +10,17 @@
 // tomen las mismas unidades.
 import type { Prisma } from "@prisma/client";
 
+/**
+ * Rechazo de negocio del costeo FIFO (sin stock suficiente, compra ya vendida).
+ * Su mensaje es para el usuario; cualquier otro error no se le muestra tal cual.
+ */
+export class FifoError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "FifoError";
+  }
+}
+
 export type LayerSlice = { id: number; cantidadRestante: number; costoUnitario: number };
 export type ConsumptionPart = { layerId: number; cantidad: number; costoUnitario: number };
 export type ConsumptionPlan = { parts: ConsumptionPart[]; faltante: number; costoTotal: number };
@@ -91,7 +102,7 @@ export async function consumeLayers(tx: Prisma.TransactionClient, input: Consume
     const art = await tx.article.findUnique({ where: { id: input.articleId }, select: { codigo: true, descripcion: true } });
     const disponible = round4(input.cantidad - plan.faltante);
     const nombre = art ? `${art.codigo} ${art.descripcion}` : `articulo ${input.articleId}`;
-    throw new Error(`Stock insuficiente para "${nombre}": se piden ${round4(input.cantidad)} y hay ${disponible} disponibles`);
+    throw new FifoError(`Stock insuficiente para "${nombre}": se piden ${round4(input.cantidad)} y hay ${disponible} disponibles`);
   }
   const consumptionIds: number[] = [];
   for (const p of plan.parts) {
@@ -149,7 +160,7 @@ export async function removeLayersOf(tx: Prisma.TransactionClient, input: { orig
   const usada = rows.find((r) => round4(r.restante) !== round4(r.inicial));
   if (usada) {
     const art = await tx.article.findUnique({ where: { id: usada.articleId }, select: { codigo: true } });
-    throw new Error(
+    throw new FifoError(
       `No se puede anular: ya salieron unidades de esta compra (articulo ${art?.codigo ?? usada.articleId}). ` +
         `Corregila con una nota de credito de compra.`
     );

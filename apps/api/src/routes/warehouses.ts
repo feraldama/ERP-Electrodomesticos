@@ -6,7 +6,7 @@ import { asyncHandler, HttpError } from "../http.js";
 import { authRequired } from "../middleware/auth.js";
 import { companyRequired } from "../middleware/company.js";
 import { applyStockMovement, applyTransfer } from "../services/stock.js";
-import { addLayer, consumeLayers, costoParaIngreso, lockLayers, valorUnitarioFifo } from "../services/fifo.js";
+import { addLayer, consumeLayers, costoParaIngreso, FifoError, lockLayers, valorUnitarioFifo } from "../services/fifo.js";
 import { requirePermission } from "../middleware/permission.js";
 import { parseListParams, paginated, wantsPagination, listOrPaginate, buildWordSearch } from "../lib/listQuery.js";
 
@@ -435,9 +435,9 @@ stockRouter.post(
         }
       });
     } catch (err) {
-      // Rechazos de negocio (ej. FIFO sin stock suficiente) -> 400 con el mensaje.
-      if (err instanceof HttpError) throw err;
-      if (err instanceof Error) throw new HttpError(400, err.message);
+      // Solo los rechazos de negocio de FIFO (sin stock suficiente) van como 400 con
+      // su mensaje; el resto sigue al manejador general (no expone detalles internos).
+      if (err instanceof FifoError) throw new HttpError(400, err.message);
       throw err;
     }
 
