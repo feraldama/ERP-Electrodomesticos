@@ -266,3 +266,14 @@ test("botones: la reversa de un cheque de Cargar compra usa el boton Cheque de C
   const dePago = computeEntryLines("PAGO_ANULADO", { montoTotal: 400_000, origenOriginal: { origenTipo: "PAGO", origenId: 2 } }, resolveClave, resolveCategoria, { resolveBoton: boton });
   assert.equal(dePago.find((l) => l.debe === 400_000)?.accountId, 204);
 });
+
+test("botones: la anulacion no usa una cuenta guardada que ya no admite movimientos", () => {
+  const original = { procesado: true, payload: { cuentasMedio: { EFECTIVO: 201 } } };
+  const validar = (id: number) => {
+    if (id === 201) throw new Error("cuenta 201 inactiva");
+  };
+  const boton = botonesDeAnulacion("VENTA_ANULADA", original, () => null, validar);
+  assert.throws(() => boton("VENI001", "EFECTIVO"), /cuenta 201 inactiva/);
+  // Una cuenta guardada valida se usa normalmente.
+  assert.equal(botonesDeAnulacion("VENTA_ANULADA", original, () => null, () => {})("VENI001", "EFECTIVO"), 201);
+});

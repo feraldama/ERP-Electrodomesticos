@@ -119,7 +119,10 @@ function DetalleBotones({ programa, onVolver }: { programa: string; onVolver: ()
   async function asignar(medio: string, accountId: number | null) {
     setSaving(medio);
     try {
-      await api(`/contabilidad/botones-pago/${programa}`, { method: "PUT", body: JSON.stringify({ medio, accountId }) });
+      const r = await api<{ aviso?: string }>(`/contabilidad/botones-pago/${programa}`, {
+        method: "PUT",
+        body: JSON.stringify({ medio, accountId }),
+      });
       const cta = cuentas.find((c) => c.id === accountId) ?? null;
       setDetalle((prev) =>
         prev && {
@@ -129,7 +132,9 @@ function DetalleBotones({ programa, onVolver }: { programa: string; onVolver: ()
           ),
         }
       );
-      notify("success", accountId ? "Cuenta asignada" : "Cuenta quitada");
+      // La cuenta quedo guardada; el aviso indica que fallo el reproceso de pendientes.
+      if (r?.aviso) notify("error", r.aviso);
+      else notify("success", accountId ? "Cuenta asignada" : "Cuenta quitada");
     } catch (err) {
       notify("error", err instanceof Error ? err.message : "Error al guardar");
     } finally {

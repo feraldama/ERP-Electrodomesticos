@@ -61,14 +61,19 @@ export default function ConfigCuentasPage() {
   async function asignar(clave: string, accountId: number) {
     setSaving(clave);
     try {
-      await api("/contabilidad/config", { method: "PUT", body: JSON.stringify({ clave, accountId }) });
+      const r = await api<{ aviso?: string }>("/contabilidad/config", {
+        method: "PUT",
+        body: JSON.stringify({ clave, accountId }),
+      });
       const cta = cuentas.find((c) => c.id === accountId) ?? null;
       setConfig((prev) =>
         prev.map((r) =>
           r.clave === clave ? { ...r, accountId, codigo: cta?.codigo ?? null, nombre: cta?.nombre ?? null } : r
         )
       );
-      notify("success", "Cuenta asignada");
+      // La cuenta quedo guardada; el aviso indica que fallo el reproceso de pendientes.
+      if (r?.aviso) notify("error", r.aviso);
+      else notify("success", "Cuenta asignada");
     } catch (err) {
       notify("error", err instanceof Error ? err.message : "Error al guardar");
     } finally {

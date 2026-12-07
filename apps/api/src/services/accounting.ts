@@ -104,16 +104,25 @@ export function origenOriginal(tipo: string, origenId: number, p: Record<string,
  * aunque despues se haya cambiado la configuracion. Si el original se asento antes de
  * existir los botones (sin cuentasMedio), solo se usa la cuenta general del medio, como
  * entonces. Sin original asentado (o si no es anulacion) se usa la configuracion actual.
+ * `validar` rechaza (lanzando) una cuenta guardada que ya no admite movimientos
+ * (inactiva o no imputable): la anulacion queda pendiente hasta reactivarla, en vez
+ * de asentarse en otra cuenta y dejar saldo en la original.
  */
 export function botonesDeAnulacion(
   tipo: string,
   original: { procesado: boolean; payload: unknown } | null | undefined,
-  actual: (programa: string, medio: string) => number | null
+  actual: (programa: string, medio: string) => number | null,
+  validar: (accountId: number) => void = () => {}
 ): (programa: string, medio: string) => number | null {
   if (!ANULACIONES.has(tipo) || !original?.procesado) return actual;
   const guardadas = (original.payload as Record<string, unknown> | null)?.cuentasMedio as Record<string, number> | undefined;
   if (!guardadas || typeof guardadas !== "object") return () => null;
-  return (programa, medio) => (typeof guardadas[medio] === "number" ? guardadas[medio] : actual(programa, medio));
+  return (programa, medio) => {
+    const id = guardadas[medio];
+    if (typeof id !== "number") return actual(programa, medio);
+    validar(id);
+    return id;
+  };
 }
 
 /**
@@ -680,6 +689,26 @@ async function runPendingEvents(companyId: number, origenes?: OrigenContable[]):
   });
   const botonCfg = new Map(botones.map((b) => [`${b.programa}:${b.medio}`, b.accountId]));
   const botonAccount = (programa: string, medio: string): number | null => botonCfg.get(`${programa}:${medio}`) ?? null;
+  // Una anulacion revierte contra la cuenta que uso el asiento original: debe seguir
+  // admitiendo movimientos (activa e imputable).
+  const cuentasPlan = new Map(
+    (
+      await prisma.chartOfAccount.findMany({
+        where: { companyId },
+        select: { id: true, codigo: true, nombre: true, activo: true, imputable: true },
+      })
+    ).map((c) => [c.id, c])
+  );
+  const validarCuentaGuardada = (accountId: number) => {
+    const c = cuentasPlan.get(accountId);
+    if (!c) throw new Error(`La cuenta ${accountId} que uso el asiento original ya no existe en el plan`);
+    if (!c.activo || !c.imputable) {
+      throw new Error(
+        `La cuenta ${c.codigo} - ${c.nombre} que uso el asiento original esta ${!c.activo ? "inactiva" : "marcada como no imputable"}; ` +
+          `reactivala en el plan de cuentas para asentar la anulacion`
+      );
+    }
+  };
 
   if (origenes && origenes.length === 0) return { procesados: 0, errores: 0, detalleErrores: [] };
   const events = await prisma.accountingEvent.findMany({
@@ -715,7 +744,7 @@ async function runPendingEvents(companyId: number, origenes?: OrigenContable[]):
         : null;
       const cuentasMedio: Record<string, number> = {};
       const lines = computeEntryLines(ev.tipo, payload, resolve, catAccount, {
-        resolveBoton: botonesDeAnulacion(ev.tipo, original, botonAccount),
+        resolveBoton: botonesDeAnulacion(ev.tipo, original, botonAccount, validarCuentaGuardada),
         onMedio: (medio, accountId) => (cuentasMedio[medio] = accountId),
       });
       const totalDebe = lines.reduce((s, l) => s + l.debe, 0);

@@ -7,6 +7,7 @@ import { companyRequired } from "../middleware/company.js";
 import { requirePermission } from "../middleware/permission.js";
 import { diaContable, parseFechaDoc, parseRange, ymdToUtc } from "../lib/fechas.js";
 import { cuentasReclasificables, reclasificar } from "../services/reclasificacion.js";
+import { reprocesarPendientes } from "../lib/contabilizar.js";
 import { enColaContable, postPendingEvents, processPendingEvents, getAccountBalances, cerrarEjercicio, CLAVES, CLAVES_OPCIONALES, PROGRAMAS_CON_BOTONES } from "../services/accounting.js";
 
 // =====================================================================
@@ -219,8 +220,8 @@ contabilidadRouter.put(
       create: { companyId: req.companyId!, clave: d.clave, accountId: d.accountId },
     });
     // Con la cuenta corregida, reintenta los asientos que habian quedado pendientes.
-    await postPendingEvents(req.companyId!);
-    res.json(row);
+    const aviso = await reprocesarPendientes(req.companyId!);
+    res.json(aviso ? { ...row, aviso } : row);
   })
 );
 
@@ -330,9 +331,9 @@ contabilidadRouter.put(
         create: { companyId, programa: def.programa, medio: d.medio, accountId: d.accountId },
       });
     }
-    // Reintenta los asientos que habian quedado pendientes.
-    await postPendingEvents(companyId);
-    res.json({ ok: true });
+    // Reintenta los asientos que habian quedado pendientes (sin fallar el guardado).
+    const aviso = await reprocesarPendientes(companyId);
+    res.json(aviso ? { ok: true, aviso } : { ok: true });
   })
 );
 
