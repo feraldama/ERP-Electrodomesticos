@@ -77,7 +77,7 @@ export interface ConsumeInput {
  * egresar mas de lo que cubren las capas). Devuelve el costo de la salida.
  */
 export async function consumeLayers(tx: Prisma.TransactionClient, input: ConsumeInput) {
-  if (input.cantidad <= 0) return { costoUnitario: 0, costoTotal: 0 };
+  if (input.cantidad <= 0) return { costoUnitario: 0, costoTotal: 0, consumptionIds: [] as number[] };
   const pref = input.preferir;
   const rows = await tx.$queryRaw<{ id: number; cantidadRestante: number; costoUnitario: number }[]>`
     SELECT id, "cantidadRestante"::float8 AS "cantidadRestante", "costoUnitario"::float8 AS "costoUnitario"
@@ -93,9 +93,10 @@ export async function consumeLayers(tx: Prisma.TransactionClient, input: Consume
     const nombre = art ? `${art.codigo} ${art.descripcion}` : `articulo ${input.articleId}`;
     throw new Error(`Stock insuficiente para "${nombre}": se piden ${round4(input.cantidad)} y hay ${disponible} disponibles`);
   }
+  const consumptionIds: number[] = [];
   for (const p of plan.parts) {
     await tx.costLayer.update({ where: { id: p.layerId }, data: { cantidadRestante: { decrement: p.cantidad } } });
-    await tx.costLayerConsumption.create({
+    const cons = await tx.costLayerConsumption.create({
       data: {
         layerId: p.layerId,
         articleId: input.articleId,
@@ -104,10 +105,12 @@ export async function consumeLayers(tx: Prisma.TransactionClient, input: Consume
         origenTipo: input.origenTipo,
         origenId: input.origenId ?? null,
       },
+      select: { id: true },
     });
+    consumptionIds.push(cons.id);
   }
   await refreshCostoActual(tx, input.articleId);
-  return { costoUnitario: costoUnitarioDe(plan), costoTotal: plan.costoTotal };
+  return { costoUnitario: costoUnitarioDe(plan), costoTotal: plan.costoTotal, consumptionIds };
 }
 
 /**
@@ -165,4 +168,19 @@ export async function refreshCostoActual(tx: Prisma.TransactionClient, articleId
     select: { costoUnitario: true },
   });
   if (next) await tx.article.update({ where: { id: articleId }, data: { costoActual: next.costoUnitario } });
+}
+
+/**
+ * Costo por defecto para un ingreso sin costo indicado (ajuste positivo): el de
+ * la capa mas reciente del articulo; sin capas, su costo de referencia.
+ */
+export async function costoParaIngreso(tx: Prisma.TransactionClient, articleId: number): Promise<number> {
+  const last = await tx.costLayer.findFirst({
+    where: { articleId },
+    orderBy: [{ fecha: "desc" }, { id: "desc" }],
+    select: { costoUnitario: true },
+  });
+  if (last) return Number(last.costoUnitario);
+  const art = await tx.article.findUnique({ where: { id: articleId }, select: { costoActual: true } });
+  return Number(art?.costoActual ?? 0);
 }

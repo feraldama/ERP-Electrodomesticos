@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { IvaTipo, Prisma } from "@prisma/client";
 import { applyStockMovement } from "./stock.js";
+import { addLayer, removeLayersOf } from "./fifo.js";
 import { crearSeriesCompra, eliminarSeriesCompra } from "./serials.js";
 import { assertChequeEmitible } from "./payments.js";
 import { desglosarIvaIncluido } from "./iva.js";
@@ -260,35 +261,10 @@ export async function createPurchase(prisma: Prisma.TransactionClient, input: Cr
   // --- 2,3) Stock + costo por cada item ---
   const loteId = randomUUID();
   for (const c of computed) {
-    // Costo Promedio Ponderado (PMP). Ponderamos el costo NETO (sin IVA, que es
-    // credito fiscal recuperable, no costo) contra la existencia total del articulo
-    // ANTES de ingresar esta linea. costoActual es global por articulo, por eso la
-    // base es la suma de saldos en TODOS los depositos, no solo el de la compra.
-    //   nuevoCosto = (existenciaPrev * costoAnterior + netoLinea) / (existenciaPrev + cantidad)
-    // Se lee fresco en cada iteracion para que dos lineas del mismo articulo en la
-    // misma factura se ponderen en cascada (la 2da sobre el resultado de la 1ra).
-    const existenciaAgg = await prisma.stockByWarehouse.aggregate({
-      where: { articleId: c.articleId },
-      _sum: { cantidad: true },
-    });
-    const existenciaPrev = Number(existenciaAgg._sum.cantidad ?? 0);
-    const art = await prisma.article.findUnique({
-      where: { id: c.articleId },
-      select: { costoActual: true },
-    });
-    const costoAnterior = Number(art?.costoActual ?? 0);
-
-    // Costo neto unitario de ESTA compra (el neto de linea repartido por unidad).
-    const costoNetoUnitario = c.cantidad !== 0 ? c.neto / c.cantidad : 0;
-    const existenciaPost = existenciaPrev + c.cantidad;
-    // Sin existencia previa util (0 o negativa) no hay promedio que ponderar: el
-    // costo pasa a ser el neto de esta compra.
-    const nuevoCosto =
-      existenciaPrev > 0 && existenciaPost > 0
-        ? (existenciaPrev * costoAnterior + c.neto) / existenciaPost
-        : costoNetoUnitario;
-    // costoActual es Decimal(18,4): redondeo determinista a 4 decimales.
-    const costoRedondeado = Math.round(nuevoCosto * 10000) / 10000;
+    // Costeo FIFO: cada linea de compra es una capa al costo NETO unitario (sin
+    // IVA, que es credito fiscal recuperable, no costo). costoActual pasa a ser el
+    // costo de la proxima unidad que va a salir (la capa mas antigua con saldo).
+    const costoNetoUnitario = c.cantidad !== 0 ? Math.round((c.neto / c.cantidad) * 10000) / 10000 : 0;
 
     await applyStockMovement(prisma, {
       companyId: input.companyId,
@@ -304,16 +280,18 @@ export async function createPurchase(prisma: Prisma.TransactionClient, input: Cr
       usuarioId: input.usuarioId ?? null,
     });
 
-    // Costo actual = costo promedio ponderado (neto). El historial guarda el
-    // promedio resultante despues de este ingreso.
-    await prisma.article.update({
-      where: { id: c.articleId },
-      data: { costoActual: costoRedondeado },
+    await addLayer(prisma, {
+      articleId: c.articleId,
+      cantidad: c.cantidad,
+      costoUnitario: costoNetoUnitario,
+      origenTipo: "COMPRA",
+      origenId: invoice.id,
     });
+    // El historial guarda el costo neto unitario de cada compra.
     await prisma.articleCostHistory.create({
       data: {
         articleId: c.articleId,
-        costo: costoRedondeado,
+        costo: costoNetoUnitario,
         moneda: input.moneda ?? "PYG",
         origenTipo: "COMPRA",
         origenId: invoice.id,
@@ -396,7 +374,7 @@ export interface AnularPurchaseInput {
  * ingresado y revierte la cuenta corriente del proveedor, y encola el evento contable.
  *
  * Guardas: ya anulada, o con notas de credito de compra.
- * Nota: puede dejar stock negativo si la mercaderia ya se uso; NO revierte costoActual.
+ * FIFO: se rechaza si alguna unidad de la compra ya salio (sus capas deben estar intactas).
  */
 export async function anularPurchase(prisma: Prisma.TransactionClient, input: AnularPurchaseInput) {
   // La reversa se fecha hoy: el ejercicio de hoy debe estar abierto.
@@ -430,6 +408,10 @@ export async function anularPurchase(prisma: Prisma.TransactionClient, input: An
 
   // Series/IMEI: bloquea si alguna unidad ya salio; si todas EN_STOCK, las elimina.
   await eliminarSeriesCompra(prisma, invoice.id);
+
+  // FIFO: solo se anula si ninguna unidad de la compra salio (capa intacta);
+  // si no, se rechaza y se corrige con una nota de credito de compra.
+  await removeLayersOf(prisma, { origenTipo: "COMPRA", origenId: invoice.id });
 
   // 1) Egreso de stock: invierte cada movimiento de la compra
   const movs = await prisma.stockMovement.findMany({

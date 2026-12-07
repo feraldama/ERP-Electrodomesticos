@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { applyStockMovement } from "./stock.js";
+import { consumeLayers } from "./fifo.js";
 import { desglosarIvaIncluido } from "./iva.js";
 import { agruparPorCategoria, assertPeriodoAbierto, cuentaProveedorDeCompra } from "./accounting.js";
 import { partesIvaItem, type ParteIva } from "./purchases.js";
@@ -139,6 +140,14 @@ export async function createPurchaseCreditNote(prisma: Prisma.TransactionClient,
   if (hasItems) {
     const loteId = randomUUID();
     for (const c of computed) {
+      // FIFO: las unidades devueltas salen primero de las capas de esta compra.
+      await consumeLayers(prisma, {
+        articleId: c.articleId,
+        cantidad: c.cantidad,
+        origenTipo: "NC_COMPRA",
+        origenId: nc.id,
+        preferir: { origenTipo: "COMPRA", origenId: invoice.id },
+      });
       await applyStockMovement(prisma, {
         companyId: input.companyId,
         articleId: c.articleId,
