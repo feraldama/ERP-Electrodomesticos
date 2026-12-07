@@ -1,0 +1,2 @@
+# Scripts de shell siempre con fin de linea LF (bash en la VM falla con CRLF)
+*.sh text eol=lf
