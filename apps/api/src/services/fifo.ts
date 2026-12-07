@@ -132,6 +132,8 @@ export async function revertConsumptions(
     articles.add(c.articleId);
   }
   for (const a of articles) await refreshCostoActual(tx, a);
+  // 0 = el documento no tiene consumos FIFO (anterior al costeo FIFO).
+  return cons.length;
 }
 
 /**
@@ -154,6 +156,21 @@ export async function removeLayersOf(tx: Prisma.TransactionClient, input: { orig
   }
   for (const r of rows) await tx.costLayer.update({ where: { id: r.id }, data: { cantidadRestante: 0 } });
   for (const a of new Set(rows.map((r) => r.articleId))) await refreshCostoActual(tx, a);
+  // 0 = el documento no creo capas (anterior al costeo FIFO).
+  return rows.length;
+}
+
+/**
+ * Bloquea de entrada todas las capas de los articulos, en orden ascendente de
+ * articulo. Llamarlo al inicio de una operacion que toca capas de varios
+ * articulos evita deadlocks entre dos operaciones que los recorren en distinto
+ * orden: la segunda espera completa a la primera en vez de cruzarse.
+ */
+export async function lockLayers(tx: Prisma.TransactionClient, articleIds: number[]) {
+  const ids = [...new Set(articleIds)].sort((a, b) => a - b);
+  if (!ids.length) return;
+  await tx.$queryRaw`
+    SELECT id FROM cost_layers WHERE "articleId" = ANY(${ids}) ORDER BY "articleId", id FOR UPDATE`;
 }
 
 /**

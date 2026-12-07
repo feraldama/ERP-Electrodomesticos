@@ -6,7 +6,7 @@ import { asyncHandler, HttpError } from "../http.js";
 import { authRequired } from "../middleware/auth.js";
 import { companyRequired } from "../middleware/company.js";
 import { applyStockMovement, applyTransfer } from "../services/stock.js";
-import { addLayer, consumeLayers, costoParaIngreso, valorUnitarioFifo } from "../services/fifo.js";
+import { addLayer, consumeLayers, costoParaIngreso, lockLayers, valorUnitarioFifo } from "../services/fifo.js";
 import { requirePermission } from "../middleware/permission.js";
 import { parseListParams, paginated, wantsPagination, listOrPaginate, buildWordSearch } from "../lib/listQuery.js";
 
@@ -406,6 +406,8 @@ stockRouter.post(
     const loteId = randomUUID();
     try {
       await prisma.$transaction(async (tx) => {
+        // Capas bloqueadas de entrada en orden de articulo (evita deadlocks).
+        await lockLayers(tx, data.items.map((i) => i.articleId));
         for (const item of data.items) {
           const signo = item.tipo === "INGRESO" ? 1 : -1;
           // FIFO: el ajuste positivo crea una capa (al costo indicado o, si no se

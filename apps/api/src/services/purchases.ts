@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { IvaTipo, Prisma } from "@prisma/client";
 import { applyStockMovement } from "./stock.js";
-import { addLayer, removeLayersOf } from "./fifo.js";
+import { addLayer, consumeLayers, lockLayers, removeLayersOf } from "./fifo.js";
 import { crearSeriesCompra, eliminarSeriesCompra } from "./serials.js";
 import { assertChequeEmitible } from "./payments.js";
 import { desglosarIvaIncluido } from "./iva.js";
@@ -409,14 +409,23 @@ export async function anularPurchase(prisma: Prisma.TransactionClient, input: An
   // Series/IMEI: bloquea si alguna unidad ya salio; si todas EN_STOCK, las elimina.
   await eliminarSeriesCompra(prisma, invoice.id);
 
-  // FIFO: solo se anula si ninguna unidad de la compra salio (capa intacta);
-  // si no, se rechaza y se corrige con una nota de credito de compra.
-  await removeLayersOf(prisma, { origenTipo: "COMPRA", origenId: invoice.id });
-
   // 1) Egreso de stock: invierte cada movimiento de la compra
   const movs = await prisma.stockMovement.findMany({
     where: { companyId: input.companyId, origenTipo: "COMPRA", origenId: invoice.id },
   });
+  // FIFO: solo se anula si ninguna unidad de la compra salio (capa intacta);
+  // si no, se rechaza y se corrige con una nota de credito de compra.
+  await lockLayers(prisma, movs.map((m) => m.articleId));
+  const capasRetiradas = await removeLayersOf(prisma, { origenTipo: "COMPRA", origenId: invoice.id });
+  // Compra anterior al costeo FIFO: no tiene capa propia (sus unidades estan en la
+  // capa de apertura). Se retiran consumiendo capas FIFO; si no alcanzan, se rechaza.
+  if (capasRetiradas === 0) {
+    for (const m of movs) {
+      const cantidad = Number(m.cantidad);
+      if (cantidad <= 0) continue;
+      await consumeLayers(prisma, { articleId: m.articleId, cantidad, origenTipo: "ANULACION_COMPRA", origenId: invoice.id });
+    }
+  }
   const loteAnulacion = randomUUID();
   for (const m of movs) {
     await applyStockMovement(prisma, {

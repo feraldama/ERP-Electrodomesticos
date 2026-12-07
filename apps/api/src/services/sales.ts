@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { CondicionPago, MedioPago, Prisma } from "@prisma/client";
 import { applyStockMovement } from "./stock.js";
-import { consumeLayers, revertConsumptions } from "./fifo.js";
+import { addLayer, consumeLayers, costoParaIngreso, lockLayers, revertConsumptions } from "./fifo.js";
 import { consumirSeriesVenta, revertirSeriesVenta } from "./serials.js";
 import { desglosarIvaIncluido } from "./iva.js";
 import { agruparPorCategoria, assertPeriodoAbierto } from "./accounting.js";
@@ -108,6 +108,9 @@ export async function createSale(prisma: Prisma.TransactionClient, input: Create
     select: { id: true, descripcion: true, rubroId: true, categoryId: true, ivaTipo: true, costoActual: true, tipo: true, controlaSerie: true },
   });
   const byId = new Map(articles.map((a) => [a.id, a]));
+  // FIFO: bloquea de entrada las capas de todos los articulos de la venta, en
+  // orden de articulo, para que dos ventas concurrentes no se crucen (deadlock).
+  await lockLayers(prisma, articles.filter((a) => a.tipo !== "SERVICIO").map((a) => a.id));
 
   // --- Validacion de series/IMEI para articulos que controlan serie ---
   for (const it of input.items) {
@@ -470,13 +473,29 @@ export async function anularSale(prisma: Prisma.TransactionClient, input: Anular
   });
   if (cobroAplicado) throw new Error("La venta tiene cobros aplicados; revertilos antes de anular");
 
-  // FIFO: las unidades vuelven a las mismas capas de las que salieron.
-  await revertConsumptions(prisma, { origenTipo: "VENTA", origenId: invoice.id });
-
   // 1) Reingreso de stock: invierte cada movimiento de la venta
   const movs = await prisma.stockMovement.findMany({
     where: { companyId: input.companyId, origenTipo: "VENTA", origenId: invoice.id },
   });
+
+  // FIFO: las unidades vuelven a las mismas capas de las que salieron. Una venta
+  // anterior al costeo FIFO no tiene consumos: sus unidades reingresan como capa
+  // nueva al costo con que salieron (para que capas y stock sigan iguales).
+  await lockLayers(prisma, movs.map((m) => m.articleId));
+  const revertidos = await revertConsumptions(prisma, { origenTipo: "VENTA", origenId: invoice.id });
+  if (revertidos === 0) {
+    for (const m of movs) {
+      const cantidad = -Number(m.cantidad);
+      if (cantidad <= 0) continue;
+      await addLayer(prisma, {
+        articleId: m.articleId,
+        cantidad,
+        costoUnitario: m.costoUnitario != null ? Number(m.costoUnitario) : await costoParaIngreso(prisma, m.articleId),
+        origenTipo: "ANULACION_VENTA",
+        origenId: invoice.id,
+      });
+    }
+  }
   const loteAnulacion = randomUUID();
   for (const m of movs) {
     await applyStockMovement(prisma, {

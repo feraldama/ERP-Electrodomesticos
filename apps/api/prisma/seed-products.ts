@@ -209,6 +209,20 @@ async function main() {
         data: { articleId: article.id, costo: p.costo, moneda: "PYG", origenTipo: "AJUSTE" },
       });
 
+      // Capa FIFO del inventario inicial: sin ella no se podria vender ni ajustar
+      // en negativo (el costeo FIFO solo egresa lo que cubren las capas).
+      if (totalInicial > 0) {
+        await prisma.costLayer.create({
+          data: {
+            articleId: article.id,
+            cantidadInicial: totalInicial,
+            cantidadRestante: totalInicial,
+            costoUnitario: p.costo,
+            origenTipo: "AJUSTE",
+          },
+        });
+      }
+
       // Series/IMEI para articulos que controlan serie (igual al stock central).
       if (p.controlaSerie && p.central > 0) {
         for (let i = 1; i <= p.central; i++) {
