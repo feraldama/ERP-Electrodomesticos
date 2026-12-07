@@ -11,6 +11,7 @@ const NUEVOS: Array<{ codigo: string; nombre: string; categoria: ProgramCategori
   { codigo: "CONM010", nombre: "Configuracion de cuentas", categoria: "MANTENIMIENTOS", ruta: "/contabilidad/config" },
   { codigo: "CONM011", nombre: "Ejercicios fiscales", categoria: "MANTENIMIENTOS", ruta: "/contabilidad/ejercicios" },
   { codigo: "CONP012", nombre: "Reclasificacion de cuentas", categoria: "PROCESOS", ruta: "/contabilidad/reclasificacion" },
+  { codigo: "CONM013", nombre: "Botones y cuadros de pago", categoria: "MANTENIMIENTOS", ruta: "/contabilidad/botones-pago" },
 ];
 
 async function main() {

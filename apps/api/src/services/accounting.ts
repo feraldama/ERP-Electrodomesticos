@@ -1,4 +1,4 @@
-import type { IvaTipo } from "@prisma/client";
+import type { IvaTipo, Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { HttpError } from "../http.js";
 import { desglosarIvaIncluido } from "./iva.js";
@@ -50,6 +50,72 @@ const CLAVE_POR_MEDIO: Record<string, string> = {
 };
 const claveDeMedio = (medio: string | undefined): string => CLAVE_POR_MEDIO[medio ?? ""] ?? "CAJA";
 
+// Programas con botones / cuadros de pago (CONM013 "Botones y cuadros de pago").
+// Cada boton puede tener su propia cuenta contable por empresa (PaymentButtonAccount);
+// si no la tiene, se usa la cuenta general del medio (MEDIO_*) y, si tampoco, CAJA.
+export const PROGRAMAS_CON_BOTONES: ReadonlyArray<{ programa: string; medios: readonly string[] }> = [
+  { programa: "VENI001", medios: ["EFECTIVO", "TARJETA_DEBITO", "TARJETA_CREDITO", "TRANSFERENCIA"] },
+  { programa: "COMI001", medios: ["EFECTIVO", "TRANSFERENCIA", "CHEQUE"] },
+  { programa: "FINI005", medios: ["EFECTIVO", "TARJETA_DEBITO", "TARJETA_CREDITO", "TRANSFERENCIA"] },
+  { programa: "FINI006", medios: ["EFECTIVO", "TARJETA_DEBITO", "TARJETA_CREDITO", "TRANSFERENCIA", "CHEQUE"] },
+];
+
+// Programa donde se origino cada tipo de evento. PAGO_ANULADO (cheque rechazado o
+// anulado) sale de Pago a proveedores o, si el cheque pago una compra contado, de
+// Cargar compra (ver programaDeEvento).
+const PROGRAMA_POR_EVENTO: Record<string, string> = {
+  VENTA_CONTADO: "VENI001",
+  VENTA_CREDITO: "VENI001",
+  VENTA_ANULADA: "VENI001",
+  COMPRA: "COMI001",
+  COMPRA_ANULADA: "COMI001",
+  COBRO: "FINI005",
+  PAGO: "FINI006",
+  PAGO_ANULADO: "FINI006",
+};
+
+type Origen = { origenTipo: string; origenId: number };
+
+const ANULACIONES: ReadonlySet<string> = new Set(["VENTA_ANULADA", "COMPRA_ANULADA", "PAGO_ANULADO"]);
+
+function programaDeEvento(tipo: string, p: Record<string, unknown>): string | undefined {
+  if (tipo === "PAGO_ANULADO" && (p.origenOriginal as Origen | undefined)?.origenTipo === "COMPRA") return "COMI001";
+  return PROGRAMA_POR_EVENTO[tipo];
+}
+
+/**
+ * Documento cuyo asiento revierte una anulacion (para usar las mismas cuentas de
+ * medio de pago). PAGO_ANULADO lo trae en el payload (origenOriginal); los eventos
+ * viejos sin ese dato, o que no son anulaciones, devuelven null.
+ */
+export function origenOriginal(tipo: string, origenId: number, p: Record<string, unknown>): Origen | null {
+  if (tipo === "VENTA_ANULADA") return { origenTipo: "VENTA", origenId };
+  if (tipo === "COMPRA_ANULADA") return { origenTipo: "COMPRA", origenId };
+  if (tipo === "PAGO_ANULADO") {
+    const o = p.origenOriginal as Partial<Origen> | undefined;
+    if (o && typeof o.origenTipo === "string" && typeof o.origenId === "number") return { origenTipo: o.origenTipo, origenId: o.origenId };
+  }
+  return null;
+}
+
+/**
+ * Cuentas de boton para asentar un evento. Una anulacion cuyo original ya se asento
+ * revierte contra las cuentas que ese asiento uso por medio (payload.cuentasMedio),
+ * aunque despues se haya cambiado la configuracion. Si el original se asento antes de
+ * existir los botones (sin cuentasMedio), solo se usa la cuenta general del medio, como
+ * entonces. Sin original asentado (o si no es anulacion) se usa la configuracion actual.
+ */
+export function botonesDeAnulacion(
+  tipo: string,
+  original: { procesado: boolean; payload: unknown } | null | undefined,
+  actual: (programa: string, medio: string) => number | null
+): (programa: string, medio: string) => number | null {
+  if (!ANULACIONES.has(tipo) || !original?.procesado) return actual;
+  const guardadas = (original.payload as Record<string, unknown> | null)?.cuentasMedio as Record<string, number> | undefined;
+  if (!guardadas || typeof guardadas !== "object") return () => null;
+  return (programa, medio) => (typeof guardadas[medio] === "number" ? guardadas[medio] : actual(programa, medio));
+}
+
 /**
  * Reparte un monto entero segun pesos, garantizando que la suma de las partes sea
  * exactamente el monto (el remanente del redondeo se distribuye de a 1). Copia local
@@ -82,6 +148,9 @@ interface LineDraft {
   categoryId?: number | null;
   categoryMoments?: CategoryMoment[];
   fallbackClave?: string;
+  // Medio de pago de la linea (EFECTIVO, CHEQUE...): permite usar la cuenta del boton
+  // del programa antes que la clave general MEDIO_*.
+  medio?: string;
   debe: number;
   haber: number;
 }
@@ -183,15 +252,15 @@ function comprasLines(p: Record<string, unknown>, side: "debe" | "haber", moment
 // el reparto proporcional entre comprobantes). Cada parte va a la cuenta del medio (o
 // CAJA si el medio no tiene cuenta propia asignada). Sin desglose -> todo a CAJA.
 function pagosLines(p: Record<string, unknown>, side: "debe" | "haber", amount: number): LineDraft[] {
-  const mk = (clave: string, monto: number): LineDraft =>
-    side === "debe" ? { clave, debe: monto, haber: 0 } : { clave, debe: 0, haber: monto };
+  const mk = (clave: string, monto: number, medio?: string): LineDraft =>
+    side === "debe" ? { clave, medio, debe: monto, haber: 0 } : { clave, medio, debe: 0, haber: monto };
   if (amount <= 0) return [];
   const pagos = (p.pagos as Array<{ medio?: string; monto?: number }> | undefined) ?? [];
   const validos = pagos.filter((x) => r(x.monto ?? 0) > 0);
   if (validos.length === 0) return [mk("CAJA", r(amount))];
   const parts = allocate(r(amount), validos.map((x) => r(x.monto ?? 0)));
   return validos
-    .map((x, i) => mk(claveDeMedio(x.medio), parts[i]))
+    .map((x, i) => mk(claveDeMedio(x.medio), parts[i], x.medio))
     .filter((l) => l.debe > 0 || l.haber > 0);
 }
 
@@ -238,7 +307,7 @@ function buildLines(tipo: string, p: Record<string, unknown>): LineDraft[] {
       // Cobro de cuotas: entra por la cuenta del medio de pago (o CAJA).
       const monto = num("montoTotal");
       return [
-        { clave: claveDeMedio(p.metodo as string | undefined), debe: monto, haber: 0 },
+        { clave: claveDeMedio(p.metodo as string | undefined), medio: p.metodo as string | undefined, debe: monto, haber: 0 },
         { clave: "CLIENTES", debe: 0, haber: monto },
       ];
     }
@@ -247,7 +316,7 @@ function buildLines(tipo: string, p: Record<string, unknown>): LineDraft[] {
       const monto = num("montoTotal");
       return [
         prov(p, monto, 0),
-        { clave: claveDeMedio(p.metodo as string | undefined), debe: 0, haber: monto },
+        { clave: claveDeMedio(p.metodo as string | undefined), medio: p.metodo as string | undefined, debe: 0, haber: monto },
       ];
     }
     case "PAGO_ANULADO": {
@@ -255,7 +324,7 @@ function buildLines(tipo: string, p: Record<string, unknown>): LineDraft[] {
       // de un pago con cheque, por eso usa la cuenta de cheque (o CAJA por fallback).
       const monto = num("montoTotal");
       return [
-        { clave: "MEDIO_CHEQUE", debe: monto, haber: 0 },
+        { clave: "MEDIO_CHEQUE", medio: "CHEQUE", debe: monto, haber: 0 },
         prov(p, 0, monto),
       ];
     }
@@ -294,16 +363,29 @@ function buildLines(tipo: string, p: Record<string, unknown>): LineDraft[] {
  * Resuelve los borradores de un evento a lineas de asiento (accountId + debe/haber) y
  * las fusiona por cuenta. Funcion pura (los resolvers se inyectan): resolveClave mapea
  * una clave global a su cuenta (lanza si falta); resolveCategoria devuelve la cuenta de
- * la categoria para el 1er momento con cuenta definida, o null para caer al fallback.
+ * la categoria para el 1er momento con cuenta definida, o null para caer al fallback;
+ * resolveBoton devuelve la cuenta asignada al boton (programa + medio), o null para
+ * caer a la clave general del medio.
  */
 export function computeEntryLines(
   tipo: string,
   payload: Record<string, unknown>,
   resolveClave: (clave: string) => number,
-  resolveCategoria: (categoryId: number | null | undefined, moments: CategoryMoment[]) => number | null
+  resolveCategoria: (categoryId: number | null | undefined, moments: CategoryMoment[]) => number | null,
+  opts: {
+    resolveBoton?: (programa: string, medio: string) => number | null;
+    // Informa la cuenta que termino usando cada medio (para guardarla en el evento).
+    onMedio?: (medio: string, accountId: number) => void;
+  } = {}
 ): Array<{ accountId: number; debe: number; haber: number }> {
+  const programa = programaDeEvento(tipo, payload);
   const resolveLine = (l: LineDraft): number => {
     if (l.accountId) return l.accountId;
+    if (l.medio) {
+      const id = (programa && opts.resolveBoton?.(programa, l.medio)) || resolveClave(l.clave!);
+      opts.onMedio?.(l.medio, id);
+      return id;
+    }
     if (l.categoryMoments) return resolveCategoria(l.categoryId, l.categoryMoments) ?? resolveClave(l.fallbackClave!);
     return resolveClave(l.clave!);
   };
@@ -591,6 +673,14 @@ async function runPendingEvents(companyId: number, origenes?: OrigenContable[]):
     return null;
   };
 
+  // Cuentas asignadas a los botones / cuadros de pago de cada programa (CONM013).
+  const botones = await prisma.paymentButtonAccount.findMany({
+    where: { companyId },
+    select: { programa: true, medio: true, accountId: true },
+  });
+  const botonCfg = new Map(botones.map((b) => [`${b.programa}:${b.medio}`, b.accountId]));
+  const botonAccount = (programa: string, medio: string): number | null => botonCfg.get(`${programa}:${medio}`) ?? null;
+
   if (origenes && origenes.length === 0) return { procesados: 0, errores: 0, detalleErrores: [] };
   const events = await prisma.accountingEvent.findMany({
     where: { companyId, procesado: false, ...(origenes ? { OR: origenes } : {}) },
@@ -614,7 +704,20 @@ async function runPendingEvents(companyId: number, origenes?: OrigenContable[]):
 
       // Resuelve cada borrador a su cuenta y fusiona por cuenta (varias categorias sin
       // cuenta propia caen a la misma clave global: se netean en una sola linea).
-      const lines = computeEntryLines(ev.tipo, payload, resolve, catAccount);
+      // Las anulaciones revierten contra las cuentas de medio que uso el asiento original.
+      const orig = origenOriginal(ev.tipo, ev.origenId, payload);
+      const original = orig
+        ? await prisma.accountingEvent.findFirst({
+            where: { companyId, ...orig, tipo: { notIn: [...ANULACIONES] } },
+            orderBy: { id: "asc" },
+            select: { procesado: true, payload: true },
+          })
+        : null;
+      const cuentasMedio: Record<string, number> = {};
+      const lines = computeEntryLines(ev.tipo, payload, resolve, catAccount, {
+        resolveBoton: botonesDeAnulacion(ev.tipo, original, botonAccount),
+        onMedio: (medio, accountId) => (cuentasMedio[medio] = accountId),
+      });
       const totalDebe = lines.reduce((s, l) => s + l.debe, 0);
       const totalHaber = lines.reduce((s, l) => s + l.haber, 0);
       if (lines.length === 0) throw new Error("El evento no genero lineas");
@@ -625,7 +728,13 @@ async function runPendingEvents(companyId: number, origenes?: OrigenContable[]):
         // posteo, no se duplica el asiento.
         const claim = await tx.accountingEvent.updateMany({
           where: { id: ev.id, procesado: false },
-          data: { procesado: true, processedAt: new Date(), error: null },
+          data: {
+            procesado: true,
+            processedAt: new Date(),
+            error: null,
+            // Cuenta que uso cada medio de pago: la anulacion la revierte contra esa.
+            ...(Object.keys(cuentasMedio).length ? { payload: { ...payload, cuentasMedio } as Prisma.InputJsonValue } : {}),
+          },
         });
         if (claim.count === 0) return false;
         // Numero correlativo por empresa, calculado dentro de la transaccion. La

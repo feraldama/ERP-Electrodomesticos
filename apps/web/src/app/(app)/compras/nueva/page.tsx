@@ -79,8 +79,21 @@ export default function CargarCompraPage() {
         if (bs.length) setBranchId(String(bs[0].id));
       })
       .catch(() => setBranches([]));
-    api<Array<{ clave: string; accountId: number | null }>>("/contabilidad/config")
-      .then((cfg) => setMediosConCuenta(new Set(cfg.filter((c) => c.accountId).map((c) => c.clave))))
+    // Un medio tiene cuenta si la tiene su boton en este programa (CONM013) o la general.
+    Promise.all([
+      api<Array<{ clave: string; accountId: number | null }>>("/contabilidad/config"),
+      api<{ botones: Array<{ medio: string; accountId: number | null }> }>("/contabilidad/botones-pago/COMI001").catch(
+        () => ({ botones: [] })
+      ),
+    ])
+      .then(([cfg, det]) =>
+        setMediosConCuenta(
+          new Set([
+            ...cfg.filter((c) => c.accountId).map((c) => c.clave),
+            ...det.botones.filter((b) => b.accountId).map((b) => `MEDIO_${b.medio}`),
+          ])
+        )
+      )
       .catch(() => setMediosConCuenta(null));
   }, [companyId]);
 
@@ -480,7 +493,7 @@ export default function CargarCompraPage() {
                   <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
                     {mediosSinCuenta.map((m) => MEDIO_COMPRA_LABEL[m]).join(" y ")}{" "}
                     {mediosSinCuenta.length > 1 ? "no tienen" : "no tiene"} cuenta contable propia: en el asiento se
-                    registrara como salida de Caja. Se asigna en Contabilidad › Configuracion de cuentas.
+                    registrara como salida de Caja. Se asigna en Contabilidad › Botones y cuadros de pago.
                   </p>
                 )}
                 <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">

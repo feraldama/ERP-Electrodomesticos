@@ -7,7 +7,7 @@ import { companyRequired } from "../middleware/company.js";
 import { requirePermission } from "../middleware/permission.js";
 import { diaContable, parseFechaDoc, parseRange, ymdToUtc } from "../lib/fechas.js";
 import { cuentasReclasificables, reclasificar } from "../services/reclasificacion.js";
-import { enColaContable, postPendingEvents, processPendingEvents, getAccountBalances, cerrarEjercicio, CLAVES, CLAVES_OPCIONALES } from "../services/accounting.js";
+import { enColaContable, postPendingEvents, processPendingEvents, getAccountBalances, cerrarEjercicio, CLAVES, CLAVES_OPCIONALES, PROGRAMAS_CON_BOTONES } from "../services/accounting.js";
 
 // =====================================================================
 // CONTABILIDAD: plan de cuentas, libro diario y procesamiento de eventos
@@ -212,13 +212,7 @@ contabilidadRouter.put(
   requirePermission("CONM010"),
   asyncHandler(async (req, res) => {
     const d = configSchema.parse(req.body);
-    const account = await prisma.chartOfAccount.findFirst({
-      where: { id: d.accountId, companyId: req.companyId },
-      select: { id: true, imputable: true, activo: true },
-    });
-    if (!account) throw new HttpError(400, "Cuenta invalida");
-    if (!account.imputable) throw new HttpError(400, "La cuenta debe ser imputable (admite movimientos)");
-    if (!account.activo) throw new HttpError(400, "La cuenta esta inactiva");
+    await cuentaAsignable(req.companyId!, d.accountId);
     const row = await prisma.accountingConfig.upsert({
       where: { companyId_clave: { companyId: req.companyId!, clave: d.clave } },
       update: { accountId: d.accountId },
@@ -227,6 +221,118 @@ contabilidadRouter.put(
     // Con la cuenta corregida, reintenta los asientos que habian quedado pendientes.
     await postPendingEvents(req.companyId!);
     res.json(row);
+  })
+);
+
+// Valida que la cuenta sea de la empresa, imputable y activa (para asignarla).
+async function cuentaAsignable(companyId: number, accountId: number) {
+  const account = await prisma.chartOfAccount.findFirst({
+    where: { id: accountId, companyId },
+    select: { id: true, imputable: true, activo: true },
+  });
+  if (!account) throw new HttpError(400, "Cuenta invalida");
+  if (!account.imputable) throw new HttpError(400, "La cuenta debe ser imputable (admite movimientos)");
+  if (!account.activo) throw new HttpError(400, "La cuenta esta inactiva");
+}
+
+// =====================================================================
+// BOTONES Y CUADROS DE PAGO (CONM013)
+// Cuenta contable de cada boton de pago de los programas que cobran o pagan. Un
+// boton sin cuenta propia usa la cuenta general del medio (Configuracion de
+// cuentas) y, si tampoco tiene, CAJA.
+// =====================================================================
+
+const MEDIOS_BOTON = ["EFECTIVO", "TARJETA_DEBITO", "TARJETA_CREDITO", "TRANSFERENCIA", "CHEQUE"] as const;
+
+// Lista de programas con botones de pago y cuantos tienen cuenta propia.
+contabilidadRouter.get(
+  "/botones-pago",
+  asyncHandler(async (req, res) => {
+    const codigos = PROGRAMAS_CON_BOTONES.map((p) => p.programa);
+    const [programas, asignados] = await Promise.all([
+      prisma.program.findMany({ where: { codigo: { in: codigos } }, select: { codigo: true, nombre: true, ruta: true } }),
+      prisma.paymentButtonAccount.groupBy({ by: ["programa"], where: { companyId: req.companyId }, _count: true }),
+    ]);
+    const nombre = new Map(programas.map((p) => [p.codigo, p]));
+    const cuenta = new Map(asignados.map((a) => [a.programa, a._count]));
+    res.json(
+      PROGRAMAS_CON_BOTONES.map((p) => ({
+        programa: p.programa,
+        nombre: nombre.get(p.programa)?.nombre ?? p.programa,
+        ruta: nombre.get(p.programa)?.ruta ?? null,
+        botones: p.medios.length,
+        asignados: cuenta.get(p.programa) ?? 0,
+      }))
+    );
+  })
+);
+
+// Botones de un programa: la cuenta propia de cada uno y la que se usa si no tiene.
+contabilidadRouter.get(
+  "/botones-pago/:programa",
+  asyncHandler(async (req, res) => {
+    const def = PROGRAMAS_CON_BOTONES.find((p) => p.programa === req.params.programa);
+    if (!def) throw new HttpError(404, "Programa sin botones de pago");
+    const [programa, propias, generales] = await Promise.all([
+      prisma.program.findUnique({ where: { codigo: def.programa }, select: { nombre: true } }),
+      prisma.paymentButtonAccount.findMany({
+        where: { companyId: req.companyId, programa: def.programa },
+        include: { account: { select: { codigo: true, nombre: true } } },
+      }),
+      prisma.accountingConfig.findMany({
+        where: { companyId: req.companyId, clave: { in: ["CAJA", ...def.medios.map((m) => `MEDIO_${m}`)] } },
+        include: { account: { select: { codigo: true, nombre: true } } },
+      }),
+    ]);
+    const propia = new Map(propias.map((b) => [b.medio, b]));
+    const general = new Map(generales.map((g) => [g.clave, g.account]));
+    res.json({
+      programa: def.programa,
+      nombre: programa?.nombre ?? def.programa,
+      botones: def.medios.map((medio) => {
+        const b = propia.get(medio);
+        const porDefecto = general.get(`MEDIO_${medio}`) ?? general.get("CAJA") ?? null;
+        return {
+          medio,
+          accountId: b?.accountId ?? null,
+          codigo: b?.account.codigo ?? null,
+          nombre: b?.account.nombre ?? null,
+          // Cuenta que se usa mientras el boton no tenga una propia.
+          porDefecto: porDefecto ? { codigo: porDefecto.codigo, nombre: porDefecto.nombre } : null,
+        };
+      }),
+    });
+  })
+);
+
+const botonSchema = z.object({
+  medio: z.enum(MEDIOS_BOTON),
+  accountId: z.number().int().nullable(), // null = quitar la cuenta propia
+});
+
+contabilidadRouter.put(
+  "/botones-pago/:programa",
+  requirePermission("CONM013"),
+  asyncHandler(async (req, res) => {
+    const def = PROGRAMAS_CON_BOTONES.find((p) => p.programa === req.params.programa);
+    if (!def) throw new HttpError(404, "Programa sin botones de pago");
+    const d = botonSchema.parse(req.body);
+    if (!def.medios.includes(d.medio)) throw new HttpError(400, "El programa no tiene ese boton de pago");
+    const companyId = req.companyId!;
+    const key = { companyId_programa_medio: { companyId, programa: def.programa, medio: d.medio } };
+    if (d.accountId === null) {
+      await prisma.paymentButtonAccount.deleteMany({ where: { companyId, programa: def.programa, medio: d.medio } });
+    } else {
+      await cuentaAsignable(companyId, d.accountId);
+      await prisma.paymentButtonAccount.upsert({
+        where: key,
+        update: { accountId: d.accountId },
+        create: { companyId, programa: def.programa, medio: d.medio, accountId: d.accountId },
+      });
+    }
+    // Reintenta los asientos que habian quedado pendientes.
+    await postPendingEvents(companyId);
+    res.json({ ok: true });
   })
 );
 

@@ -194,7 +194,17 @@ chequesRouter.put(
             tipo: "PAGO_ANULADO",
             origenTipo: "CHEQUE_REVERSA",
             origenId: cheque.id,
-            payload: { montoTotal: monto, numero: cheque.numero, cuentaProveedorId: cuentaProv },
+            payload: {
+              montoTotal: monto,
+              numero: cheque.numero,
+              cuentaProveedorId: cuentaProv,
+              // Documento que emitio el cheque: la reversa usa la cuenta de medio de su asiento.
+              origenOriginal: pm
+                ? { origenTipo: "PAGO", origenId: pm.id }
+                : cheque.purchaseInvoiceId
+                  ? { origenTipo: "COMPRA", origenId: cheque.purchaseInvoiceId }
+                  : null,
+            },
           },
         });
       }

@@ -17,7 +17,7 @@ Inspirado en el estilo de Century Shift: modulos en tarjetas y, dentro de cada m
 2. **Compras** — carga de compras, notas de credito recibidas, devoluciones, cuenta corriente proveedor.
 3. **Ventas** — facturacion contado y credito (pagare + cuotas), SIFEN (facturacion electronica Paraguay).
 4. **Finanzas** — personas (cliente/proveedor/empleado), cobro de cuotas, pago a proveedores, cheques, caja.
-5. **Contabilidad** (posterior) — asientos automaticos generados en background por el resto de los modulos.
+5. **Contabilidad** (posterior) — asientos automaticos generados en background por el resto de los modulos. Cada boton de pago de Nueva venta, Cargar compra, Cobro de cuotas y Pago a proveedores puede tener su propia cuenta contable (programa "Botones y cuadros de pago"); sin ella se usa la cuenta general del medio o Caja.
 
 ## Caracteristicas transversales
 
