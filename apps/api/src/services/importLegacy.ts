@@ -82,3 +82,24 @@ export function mapPersonDoc(docRaw: string, rucRaw: string): PersonDoc | null {
 export function isYes(value: string | undefined): boolean {
   return (value ?? "").trim().toLowerCase() === "si";
 }
+
+// "1.107.423,50" -> 1107423.5 (punto de miles, coma decimal). Vacio o invalido -> null.
+export function parseLocaleNumber(value: string): number | null {
+  const v = value.trim().replace(/\./g, "").replace(",", ".");
+  if (!/^-?\d+(\.\d+)?$/.test(v)) return null;
+  return Number(v);
+}
+
+export type InventoryRow = { codigo: string; existencia: number; costo: number };
+
+// Fila de "Inventario con Costo": [Articulo, Total exist., Costo prom. loc.].
+// El articulo viene como "Descripcion - Cod. Alfa X [- Cod. Fabrica Y] - Cod N";
+// X es el codigo con el que se importaron los articulos. Existencia o costo
+// negativos o ilegibles -> null (la fila se informa y se omite).
+export function parseInventoryRow(row: string[]): InventoryRow | null {
+  const m = (row[0] ?? "").match(/ - Cod\. Alfa (.+?)(?: - Cod\. Fabrica .*?)? - Cod \d+$/);
+  const existencia = parseLocaleNumber(row[1] ?? "");
+  const costo = parseLocaleNumber(row[2] ?? "");
+  if (!m || existencia === null || costo === null || existencia < 0 || costo < 0) return null;
+  return { codigo: m[1].trim(), existencia, costo };
+}

@@ -9,6 +9,8 @@ import {
   normalizeAccountCode,
   mapPersonDoc,
   isYes,
+  parseLocaleNumber,
+  parseInventoryRow,
 } from "./importLegacy.js";
 import { rucDesdeCedula } from "./ruc.js";
 
@@ -78,4 +80,35 @@ test("isYes: Si/No del sistema anterior", () => {
   assert.equal(isYes(" si "), true);
   assert.equal(isYes("No"), false);
   assert.equal(isYes(""), false);
+});
+
+test("parseLocaleNumber: lee numeros con . de miles y , decimal", () => {
+  assert.equal(parseLocaleNumber("367.115,65"), 367115.65);
+  assert.equal(parseLocaleNumber("1.107.423,50"), 1107423.5);
+  assert.equal(parseLocaleNumber("0,89"), 0.89);
+  assert.equal(parseLocaleNumber("251"), 251);
+  assert.equal(parseLocaleNumber(""), null);
+  assert.equal(parseLocaleNumber("abc"), null);
+});
+
+test("parseInventoryRow: saca el Cod. Alfa del articulo, con y sin Cod. Fabrica", () => {
+  assert.deepEqual(parseInventoryRow(["ALMOHADA GENERICA COMPACTADA - Cod. Alfa AlMO2 - Cod 824", "251", "0,89"]), {
+    codigo: "AlMO2",
+    existencia: 251,
+    costo: 0.89,
+  });
+  assert.deepEqual(
+    parseInventoryRow([
+      "Aire Acondicionado Tokyo 12000 BTU - Extense (Condensador) - Cod. Alfa AATK12C - Cod. Fabrica AATOCAE122-112CHR1 - Cod 51",
+      "155",
+      "797.971,63",
+    ]),
+    { codigo: "AATK12C", existencia: 155, costo: 797971.63 }
+  );
+});
+
+test("parseInventoryRow: devuelve null si la fila no tiene el formato esperado", () => {
+  assert.equal(parseInventoryRow(["Articulo sin codigo", "1", "10,00"]), null);
+  assert.equal(parseInventoryRow(["X - Cod. Alfa A1 - Cod 1", "uno", "10,00"]), null);
+  assert.equal(parseInventoryRow(["X - Cod. Alfa A1 - Cod 1", "1", "-5,00"]), null);
 });
