@@ -18,7 +18,7 @@ import { useToast } from "@/components/ui/Toast";
 import { ArticleAutocomplete } from "@/components/ArticleAutocomplete";
 import { useArticleRowFocus } from "@/lib/useArticleRowFocus";
 import { desglosarIvaIncluido } from "@/lib/iva";
-import { addMonthsStr, cronogramaVencimientos } from "@/lib/cuotas";
+import { cronogramaVencimientos } from "@/lib/cuotas";
 import { Trash2 } from "lucide-react";
 
 interface Line {
@@ -61,7 +61,7 @@ function NuevaVentaInner() {
   const [stockMap, setStockMap] = useState<Record<number, number>>({});
   const [pagos, setPagos] = useState<Record<string, string>>({});
   const [cuotasInput, setCuotasInput] = useState("");
-  // Vencimiento de la cuota 1 (yyyy-mm-dd). Por defecto fecha de la venta + 1 mes; si el
+  // Vencimiento de la cuota 1 (yyyy-mm-dd). Por defecto la fecha de la venta; si el
   // usuario lo elige a mano (primerVencManual) se respeta aunque cambie la fecha de la venta.
   const [primerVenc, setPrimerVenc] = useState("");
   const [primerVencManual, setPrimerVencManual] = useState(false);
@@ -316,14 +316,14 @@ function NuevaVentaInner() {
   const cuotaAprox = esCredito && nCuotas > 0 ? Math.floor(totals.total / nCuotas) : 0;
   const faltaContado = totals.total - pagosSum; // >0 falta, <0 sobra (solo contado)
 
-  // Primer vencimiento por defecto: fecha de la venta + 1 mes, mientras el usuario no lo
+  // Primer vencimiento por defecto: la fecha de la venta, mientras el usuario no lo
   // haya elegido a mano. Al pasar a contado vuelve al calculo automatico.
   useEffect(() => {
     if (!esCredito) {
       setPrimerVencManual(false);
       return;
     }
-    if (!primerVencManual) setPrimerVenc(addMonthsStr(fecha, 1));
+    if (!primerVencManual) setPrimerVenc(fecha);
   }, [esCredito, fecha, primerVencManual]);
 
   // Regenera los vencimientos (primer vencimiento + i meses) al cambiar el nro de cuotas
