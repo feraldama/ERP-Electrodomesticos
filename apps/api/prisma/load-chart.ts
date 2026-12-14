@@ -27,6 +27,10 @@ async function main() {
   console.log(`  Cuentas desactivadas: ${r.desactivadas}`);
   console.log(`  Cuentas borradas:     ${r.borradas}`);
   console.log(`  Config creada:        ${r.configCreadas}`);
+  if (r.avisos.length) {
+    console.log("Avisos (revisar en Contabilidad > Configuracion / Botones de pago):");
+    for (const a of r.avisos) console.log(`  - ${a}`);
+  }
 }
 
 main()

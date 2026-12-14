@@ -71,6 +71,7 @@ export interface LoadResult {
   desactivadas: number;
   borradas: number;
   configCreadas: number;
+  avisos: string[];
 }
 
 /**
@@ -88,7 +89,7 @@ export async function loadChartOfAccounts(
   companyId: number
 ): Promise<LoadResult> {
   const data = getChartData();
-  const result: LoadResult = { creadas: 0, actualizadas: 0, desactivadas: 0, borradas: 0, configCreadas: 0 };
+  const result: LoadResult = { creadas: 0, actualizadas: 0, desactivadas: 0, borradas: 0, configCreadas: 0, avisos: [] };
 
   // 1) upsert de cuentas (sin parent todavia) y mapeo codigo -> id
   const idByCodigo = new Map<string, number>();
@@ -126,23 +127,43 @@ export async function loadChartOfAccounts(
     });
   }
 
-  // 3) desactivar / borrar cuentas previas que no esten en el plan del cliente
+  // 3) desactivar / borrar cuentas previas que no esten en el plan del cliente.
+  //    Solo se borra si nada la referencia (movimientos, subcuentas, config, botones
+  //    de pago, proveedores, categorias); si no, se desactiva y conserva su historia.
   const clientCodes = new Set(data.map((a) => a.codigo));
   const orphans = await prisma.chartOfAccount.findMany({
     where: { companyId, codigo: { notIn: [...clientCodes] } },
-    select: { id: true },
+    select: { id: true, codigo: true, nombre: true, activo: true, _count: true },
   });
   for (const o of orphans) {
-    const [conMovimientos, conHijos] = await Promise.all([
-      prisma.accountingEntryLine.count({ where: { accountId: o.id } }),
-      prisma.chartOfAccount.count({ where: { parentId: o.id } }),
-    ]);
-    if (conMovimientos === 0 && conHijos === 0) {
+    const c = o._count;
+    const asignaciones =
+      c.config + c.paymentButtons + c.supplierConfigs + c.categoryCompra + c.categoryVenta + c.categoryDevolucion;
+    if (c.lines === 0 && c.children === 0 && asignaciones === 0) {
       await prisma.chartOfAccount.delete({ where: { id: o.id } });
       result.borradas++;
     } else {
-      await prisma.chartOfAccount.update({ where: { id: o.id }, data: { activo: false } });
-      result.desactivadas++;
+      if (o.activo) {
+        await prisma.chartOfAccount.update({ where: { id: o.id }, data: { activo: false } });
+        result.desactivadas++;
+      }
+      if (asignaciones > 0) {
+        result.avisos.push(
+          `${o.codigo} ${o.nombre}: ya no esta en el plan (desactivada) y sigue asignada en configuracion; reasignar`
+        );
+      }
+    }
+  }
+
+  // 3b) cuentas del plan que dejaron de ser imputables pero siguen asignadas
+  const noImputables = await prisma.chartOfAccount.findMany({
+    where: { companyId, imputable: false, codigo: { in: [...clientCodes] } },
+    select: { codigo: true, nombre: true, _count: true },
+  });
+  for (const a of noImputables) {
+    const c = a._count;
+    if (c.config + c.paymentButtons + c.supplierConfigs + c.categoryCompra + c.categoryVenta + c.categoryDevolucion > 0) {
+      result.avisos.push(`${a.codigo} ${a.nombre}: ahora es mayorizadora (no imputable) y sigue asignada en configuracion; reasignar`);
     }
   }
 

@@ -21,12 +21,6 @@
     "codigo": "1-01-01-01-00-00",
     "nombre": "RECAUDACIONES A DEPOSITAR",
     "nivel": 4,
-    "imputable": false
-  },
-  {
-    "codigo": "1-01-01-01-01-00",
-    "nombre": "RECAUDACIONES A DEPOSITAR",
-    "nivel": 5,
     "imputable": true
   },
   {
@@ -42,28 +36,16 @@
     "imputable": true
   },
   {
-    "codigo": "1-01-01-02-02-00",
-    "nombre": "CAJA - OTROS",
-    "nivel": 5,
-    "imputable": true
-  },
-  {
-    "codigo": "1-01-01-02-03-00",
-    "nombre": "CAJA-MONEDA EXTRANJERA",
-    "nivel": 5,
-    "imputable": true
-  },
-  {
     "codigo": "1-01-01-03-00-00",
     "nombre": "FONDOS FIJOS",
     "nivel": 4,
-    "imputable": false
+    "imputable": true
   },
   {
     "codigo": "1-01-01-04-00-00",
     "nombre": "BANCOS",
     "nivel": 4,
-    "imputable": false
+    "imputable": true
   },
   {
     "codigo": "1-01-02-00-00-00",
@@ -91,13 +73,13 @@
   },
   {
     "codigo": "1-01-02-04-00-00",
-    "nombre": "INTERESES, REGALIAS Y OTROS RENDIMIENTOS DE INVERSIONES",
+    "nombre": "INTERESES, REGALÍAS Y OTROS RENDIMIENTOS DE INVERSIONES",
     "nivel": 4,
     "imputable": true
   },
   {
     "codigo": "1-01-03-00-00-00",
-    "nombre": "CREDITOS",
+    "nombre": "CRÉDITOS",
     "nivel": 3,
     "imputable": false
   },
@@ -121,7 +103,7 @@
   },
   {
     "codigo": "1-01-03-01-03-00",
-    "nombre": "TARJETA DE DEBITO",
+    "nombre": "TARJETAS DE DEBITO",
     "nivel": 5,
     "imputable": true
   },
@@ -193,7 +175,7 @@
   },
   {
     "codigo": "1-01-03-05-04-00",
-    "nombre": "IVA CREDITO FISCAL REGIMEN DE TURISMO",
+    "nombre": "IVA - CRÉDITO FISCAL - RÉGIMEN DE TURISMO",
     "nivel": 5,
     "imputable": true
   },
@@ -253,13 +235,13 @@
   },
   {
     "codigo": "1-01-04-02-00-00",
-    "nombre": "MERCADERIAS REGIMENES ESPECIALES",
+    "nombre": "MERCADERÍAS REGÍMENES ESPECIALES",
     "nivel": 4,
     "imputable": false
   },
   {
     "codigo": "1-01-04-02-01-00",
-    "nombre": "MERCADERIAS REGIMEN DE TURISMO",
+    "nombre": "MERCADERÍAS RÉGIMEN DE TURISMO",
     "nivel": 5,
     "imputable": true
   },
@@ -271,13 +253,13 @@
   },
   {
     "codigo": "1-01-04-02-03-00",
-    "nombre": "MERCADERÍAS REGIMEN DE MAQUILA",
+    "nombre": "MERCADERÍAS RÉGIMEN DE MAQUILA",
     "nivel": 5,
     "imputable": true
   },
   {
     "codigo": "1-01-04-02-04-00",
-    "nombre": "MERCADERÍAS OTROS REGIMENES ESPECIALES",
+    "nombre": "MERCADERÍAS OTROS REGÍMENES ESPECIALES",
     "nivel": 5,
     "imputable": true
   },
@@ -285,7 +267,7 @@
     "codigo": "1-01-04-03-00-00",
     "nombre": "PRODUCTOS TERMINADOS",
     "nivel": 4,
-    "imputable": true
+    "imputable": false
   },
   {
     "codigo": "1-01-04-03-01-00",
@@ -325,7 +307,7 @@
   },
   {
     "codigo": "1-01-04-07-00-00",
-    "nombre": "PRODUCTOS AGRICOLAS",
+    "nombre": "PRODUCTOS AGRÍCOLAS",
     "nivel": 4,
     "imputable": true
   },
@@ -337,13 +319,13 @@
   },
   {
     "codigo": "1-01-04-09-00-00",
-    "nombre": "ACTIVOS BIOLÓGICOS EN PRODUCCION",
+    "nombre": "ACTIVOS BIOLÓGICOS EN PRODUCCIÓN",
     "nivel": 4,
     "imputable": true
   },
   {
     "codigo": "1-01-04-10-00-00",
-    "nombre": "ACTIVOS BIOLOGICOS EN DESARROLLO",
+    "nombre": "ACTIVOS BIOLÓGICOS EN DESARROLLO",
     "nivel": 4,
     "imputable": true
   },
@@ -355,7 +337,7 @@
   },
   {
     "codigo": "1-01-04-99-00-00",
-    "nombre": "(-)PREVISIÓN POR DEVALUACIÓN DE INVENTARIOS",
+    "nombre": "(-) PREVISIÓN POR DEVALUACIÓN DE INVENTARIOS",
     "nivel": 4,
     "imputable": true
   },
@@ -387,6 +369,12 @@
     "codigo": "1-01-06-00-00-00",
     "nombre": "OTROS ACTIVOS",
     "nivel": 3,
+    "imputable": false
+  },
+  {
+    "codigo": "1-01-06-01-00-00",
+    "nombre": "BANCO VISION RETENCIONES",
+    "nivel": 4,
     "imputable": true
   },
   {
@@ -427,7 +415,7 @@
   },
   {
     "codigo": "1-02-01-05-00-00",
-    "nombre": "DEUDORES EN GESTIÓN DE COBRO ¿ MOROSOS O SIMILARES",
+    "nombre": "DEUDORES EN GESTIÓN DE COBRO – MOROSOS O SIMILARES",
     "nivel": 4,
     "imputable": true
   },
@@ -469,7 +457,7 @@
   },
   {
     "codigo": "1-02-02-01-00-00",
-    "nombre": "ACTIVOS BIOLÓGICOS EN PRODUCCION",
+    "nombre": "ACTIVOS BIOLÓGICOS EN PRODUCCIÓN",
     "nivel": 4,
     "imputable": true
   },
@@ -643,7 +631,7 @@
   },
   {
     "codigo": "1-02-06-04-00-00",
-    "nombre": "GASTOS DE PROYECTOS DE INVERSION",
+    "nombre": "GASTOS DE PROYECTOS DE INVERSIÓN",
     "nivel": 4,
     "imputable": true
   },
@@ -663,6 +651,12 @@
     "codigo": "1-02-07-01-00-00",
     "nombre": "LICENCIAS, MARCAS Y PATENTES",
     "nivel": 4,
+    "imputable": false
+  },
+  {
+    "codigo": "1-02-07-01-01-00",
+    "nombre": "LICENCIAS",
+    "nivel": 5,
     "imputable": true
   },
   {
@@ -739,7 +733,7 @@
   },
   {
     "codigo": "2-01-02-02-00-00",
-    "nombre": "PRÉSTAMOS DEL DUEÑO, SOCIOS O  ENTIDADES VINCULADAS",
+    "nombre": "PRÉSTAMOS DEL DUEÑO, SOCIOS O ENTIDADES VINCULADAS",
     "nivel": 4,
     "imputable": true
   },
@@ -805,13 +799,13 @@
   },
   {
     "codigo": "2-01-03-01-04-00",
-    "nombre": "RETENCIONE IDU",
+    "nombre": "RETENCIÓN IDU",
     "nivel": 5,
     "imputable": true
   },
   {
     "codigo": "2-01-03-02-00-00",
-    "nombre": "OBLIGACIONES LABORALES Y CARGA SOCIALES",
+    "nombre": "OBLIGACIONES LABORALES Y CARGAS SOCIALES",
     "nivel": 4,
     "imputable": true
   },
@@ -855,6 +849,12 @@
     "codigo": "2-01-04-03-00-00",
     "nombre": "PROVISIÓN PARA BENEFICIOS A EMPLEADOS",
     "nivel": 4,
+    "imputable": false
+  },
+  {
+    "codigo": "2-01-04-03-01-00",
+    "nombre": "PROVISIÓN PARA PAGO DE SUELDO AL PERSONAL",
+    "nivel": 5,
     "imputable": true
   },
   {
@@ -877,7 +877,7 @@
   },
   {
     "codigo": "2-01-05-03-00-00",
-    "nombre": "DERECHOS DE FIDELIZACION DE CLIENTES",
+    "nombre": "DERECHOS DE FIDELIZACIÓN DE CLIENTES",
     "nivel": 4,
     "imputable": true
   },
@@ -889,7 +889,7 @@
   },
   {
     "codigo": "2-02-00-00-00-00",
-    "nombre": "PASIVO  NO CORRIENTE",
+    "nombre": "PASIVO NO CORRIENTE",
     "nivel": 2,
     "imputable": false
   },
@@ -913,7 +913,7 @@
   },
   {
     "codigo": "2-02-01-03-00-00",
-    "nombre": "INTERESES A  PAGAR A PROVEEDORES",
+    "nombre": "INTERESES A PAGAR A PROVEEDORES",
     "nivel": 4,
     "imputable": true
   },
@@ -937,7 +937,7 @@
   },
   {
     "codigo": "2-02-02-02-00-00",
-    "nombre": "PRÉSTAMOS DEL DUEÑO, SOCIOS O  ENTIDADES VINCULADAS",
+    "nombre": "PRÉSTAMOS DEL DUEÑO, SOCIOS O ENTIDADES VINCULADAS",
     "nivel": 4,
     "imputable": true
   },
@@ -1021,7 +1021,7 @@
   },
   {
     "codigo": "2-02-05-03-00-00",
-    "nombre": "DERECHO DE FIDELIZACION DE CLIENTES",
+    "nombre": "DERECHO DE FIDELIZACIÓN DE CLIENTES",
     "nivel": 4,
     "imputable": true
   },
@@ -1087,7 +1087,7 @@
   },
   {
     "codigo": "3-02-02-02-00-00",
-    "nombre": "RESERVA DE REVALÚO TECNICO",
+    "nombre": "RESERVA DE REVALÚO TÉCNICO",
     "nivel": 4,
     "imputable": true
   },
@@ -1135,13 +1135,13 @@
   },
   {
     "codigo": "4-01-01-01-00-00",
-    "nombre": "VENTAS DE MERCADERÍAS GRAV. 10%",
+    "nombre": "VENTA DE MERCADERÍAS GRAV. 10%",
     "nivel": 4,
     "imputable": true
   },
   {
     "codigo": "4-01-01-02-00-00",
-    "nombre": "VENTAS DE MERCADERÍAS GRAV. 5%",
+    "nombre": "VENTA DE MERCADERÍAS GRAV. 05%",
     "nivel": 4,
     "imputable": true
   },
@@ -1152,10 +1152,220 @@
     "imputable": true
   },
   {
+    "codigo": "4-02-00-00-00-00",
+    "nombre": "VENTAS DE PRODUCTOS AGRÍCOLAS",
+    "nivel": 2,
+    "imputable": false
+  },
+  {
+    "codigo": "4-02-01-00-00-00",
+    "nombre": "VENTAS DE SOJA Y SUS DERIVADOS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-02-02-00-00-00",
+    "nombre": "VENTAS DE MAÍZ",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-02-03-00-00-00",
+    "nombre": "VENTAS DE TRIGO",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-02-04-00-00-00",
+    "nombre": "OTROS PRODUCTOS AGRÍCOLAS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-03-00-00-00-00",
+    "nombre": "VENTAS DE GANADO",
+    "nivel": 2,
+    "imputable": true
+  },
+  {
+    "codigo": "4-04-00-00-00-00",
+    "nombre": "VENTAS DE PRODUCTOS FRUTÍCOLAS Y HORTÍCOLAS",
+    "nivel": 2,
+    "imputable": true
+  },
+  {
+    "codigo": "4-05-00-00-00-00",
+    "nombre": "VENTAS DE PRODUCTOS DE LA EXPLOTACIÓN FORESTAL",
+    "nivel": 2,
+    "imputable": true
+  },
+  {
+    "codigo": "4-06-00-00-00-00",
+    "nombre": "EXPORTACIONES DE PRODUCTOS AGRÍCOLAS EXPORTADOS",
+    "nivel": 2,
+    "imputable": false
+  },
+  {
+    "codigo": "4-06-01-00-00-00",
+    "nombre": "EXPORTACIONES DE SOJA Y SUS DERIVADOS",
+    "nivel": 3,
+    "imputable": false
+  },
+  {
+    "codigo": "4-06-01-01-00-00",
+    "nombre": "EXPORTACIONES A EMPRESAS VINCULADAS",
+    "nivel": 4,
+    "imputable": true
+  },
+  {
+    "codigo": "4-06-01-02-00-00",
+    "nombre": "EXPORTACIONES A TERCEROS NO VINCULADOS",
+    "nivel": 4,
+    "imputable": true
+  },
+  {
+    "codigo": "4-06-02-00-00-00",
+    "nombre": "EXPORTACIONES DE OTROS PRODUCTOS AGRÍCOLAS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-07-00-00-00-00",
+    "nombre": "EXPORTACIONES DE BIENES INDUSTRIALIZADOS",
+    "nivel": 2,
+    "imputable": false
+  },
+  {
+    "codigo": "4-07-01-00-00-00",
+    "nombre": "EXPORTACIONES DE PRODUCTOS FARMACÉUTICOS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-07-02-00-00-00",
+    "nombre": "EXPORTACIONES DE MAQUINARIAS Y EQUIPOS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-07-03-00-00-00",
+    "nombre": "EXPORTACIONES DE OTROS PRODUCTOS INDUSTRIALIZADOS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-08-00-00-00-00",
+    "nombre": "EXPORTACIONES DE OTROS PRODUCTOS",
+    "nivel": 2,
+    "imputable": true
+  },
+  {
     "codigo": "4-09-00-00-00-00",
     "nombre": "VENTAS DE SERVICIOS GRAVADOS",
     "nivel": 2,
+    "imputable": true
+  },
+  {
+    "codigo": "4-10-00-00-00-00",
+    "nombre": "VENTAS DE BIENES - REGÍMENES ESPECIALES",
+    "nivel": 2,
     "imputable": false
+  },
+  {
+    "codigo": "4-10-01-00-00-00",
+    "nombre": "VENTAS DE MERCADERIAS - REGIMEN DE TURISMO",
+    "nivel": 3,
+    "imputable": false
+  },
+  {
+    "codigo": "4-10-01-01-00-00",
+    "nombre": "VENTAS A EXTRANJEROS",
+    "nivel": 4,
+    "imputable": true
+  },
+  {
+    "codigo": "4-10-01-02-00-00",
+    "nombre": "VENTAS A DISTRIBUIDORES LOCALES",
+    "nivel": 4,
+    "imputable": true
+  },
+  {
+    "codigo": "4-10-01-03-00-00",
+    "nombre": "VENTAS A CLIENTES LOCALES",
+    "nivel": 4,
+    "imputable": true
+  },
+  {
+    "codigo": "4-10-02-00-00-00",
+    "nombre": "VENTAS DE MERCADERÍAS - ZONA FRANCA",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-10-03-00-00-00",
+    "nombre": "VENTAS POR RÉGIMEN DE MAQUILA",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-10-04-00-00-00",
+    "nombre": "VENTAS BAJO OTROS REGÍMENES ESPECIALES",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-11-00-00-00-00",
+    "nombre": "OTRAS VENTAS EXENTAS DEL IVA",
+    "nivel": 2,
+    "imputable": false
+  },
+  {
+    "codigo": "4-11-01-00-00-00",
+    "nombre": "APORTES RECIBIDOS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-11-02-00-00-00",
+    "nombre": "DONACIONES RECIBIDAS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-11-03-00-00-00",
+    "nombre": "DIEZMOS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-11-04-00-00-00",
+    "nombre": "CUOTAS COBRADAS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-11-05-00-00-00",
+    "nombre": "MATRÍCULAS COBRADAS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-11-06-00-00-00",
+    "nombre": "DERECHO DE EXAMEN",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-12-00-00-00-00",
+    "nombre": "VENTAS DE BIENES INDUSTRIALIZADOS",
+    "nivel": 2,
+    "imputable": true
+  },
+  {
+    "codigo": "4-13-00-00-00-00",
+    "nombre": "SERVICIOS DE FLETES INTERNACIONAL",
+    "nivel": 2,
+    "imputable": true
   },
   {
     "codigo": "4-98-00-00-00-00",
@@ -1171,37 +1381,49 @@
   },
   {
     "codigo": "4-99-01-00-00-00",
-    "nombre": "DEVOLUCION DE MERCADERIAS",
+    "nombre": "DEVOLUCIÓN DE MERCADERÍAS",
     "nivel": 3,
     "imputable": false
   },
   {
     "codigo": "4-99-01-01-00-00",
-    "nombre": "DEVOLUCION DE MERCA GRAV POR EL IVA",
+    "nombre": "DEVOLUCIÓN DE MERCADERÍAS GRAVADAS POR EL IVA",
     "nivel": 4,
     "imputable": false
   },
   {
     "codigo": "4-99-01-01-01-00",
-    "nombre": "DEVOLUCION DE MERCA GRAV. 10%",
+    "nombre": "DEVOLUCIÓN DE MERCADERÍAS GRAV. 10%",
     "nivel": 5,
     "imputable": true
   },
   {
     "codigo": "4-99-01-01-02-00",
-    "nombre": "DEVOLUCION DE MERCA GRAV. 5%",
+    "nombre": "DEVOLUCIÓN DE MERCADERÍAS GRAV. 05%",
     "nivel": 5,
     "imputable": true
   },
   {
     "codigo": "4-99-01-02-00-00",
-    "nombre": "DEVOLUCION DE MERCA EXENTAS DEL IVA",
+    "nombre": "DEVOLUCIÓN DE MERCADERÍAS EXENTAS DEL IVA",
     "nivel": 4,
     "imputable": true
   },
   {
     "codigo": "4-99-02-00-00-00",
     "nombre": "NOTA DE CRÉDITO POR SERVICIOS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-99-03-00-00-00",
+    "nombre": "DEVOLUCIÓN DE BIENES INDUSTRIALIZADOS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "4-99-04-00-00-00",
+    "nombre": "NOTA DE CRÉDITO POR FLETES INTERNACIONALES",
     "nivel": 3,
     "imputable": true
   },
@@ -1213,7 +1435,7 @@
   },
   {
     "codigo": "5-01-00-00-00-00",
-    "nombre": "COSTOS DE MERCADERIAS",
+    "nombre": "COSTO DE MERCADERÍAS",
     "nivel": 2,
     "imputable": false
   },
@@ -1230,6 +1452,174 @@
     "imputable": true
   },
   {
+    "codigo": "5-02-00-00-00-00",
+    "nombre": "COSTO DE PRODUCTOS AGRÍCOLAS",
+    "nivel": 2,
+    "imputable": false
+  },
+  {
+    "codigo": "5-02-01-00-00-00",
+    "nombre": "COSTO DE VENTAS DE SOJA Y SUS DERIVADOS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "5-02-02-00-00-00",
+    "nombre": "COSTO DE VENTAS DE MAÍZ",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "5-02-03-00-00-00",
+    "nombre": "COSTO DE VENTAS DE TRIGO",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "5-02-04-00-00-00",
+    "nombre": "COSTO DE VENTAS DE OTROS PRODUCTOS AGRÍCOLAS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "5-03-00-00-00-00",
+    "nombre": "COSTO DE VENTAS DE GANADO",
+    "nivel": 2,
+    "imputable": true
+  },
+  {
+    "codigo": "5-04-00-00-00-00",
+    "nombre": "COSTO DE VENTAS DE PRODUCTOS FRUTÍCOLAS Y HORTÍCOLAS",
+    "nivel": 2,
+    "imputable": true
+  },
+  {
+    "codigo": "5-05-00-00-00-00",
+    "nombre": "COSTO DE VENTAS DE PRODUCTOS DE LA EXPLOTACIÓN FORESTAL",
+    "nivel": 2,
+    "imputable": true
+  },
+  {
+    "codigo": "5-06-00-00-00-00",
+    "nombre": "COSTO DE PRODUCTOS AGRÍCOLAS EXPORTADOS",
+    "nivel": 2,
+    "imputable": false
+  },
+  {
+    "codigo": "5-06-01-00-00-00",
+    "nombre": "COSTO DE SOJA Y SUS DERIVADOS EXPORTADOS",
+    "nivel": 3,
+    "imputable": false
+  },
+  {
+    "codigo": "5-06-01-01-00-00",
+    "nombre": "COSTO DE EXPORTACIONES A EMPRESAS VINCULADAS",
+    "nivel": 4,
+    "imputable": true
+  },
+  {
+    "codigo": "5-06-01-02-00-00",
+    "nombre": "COSTO DE EXPORTACIONES A TERCEROS NO VINCULADOS",
+    "nivel": 4,
+    "imputable": true
+  },
+  {
+    "codigo": "5-06-02-00-00-00",
+    "nombre": "COSTO DE OTROS PRODUCTOS AGRÍCOLAS EXPORTADOS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "5-07-00-00-00-00",
+    "nombre": "COSTO DE BIENES INDUSTRIALIZADOS EXPORTADOS",
+    "nivel": 2,
+    "imputable": false
+  },
+  {
+    "codigo": "5-07-01-00-00-00",
+    "nombre": "COSTO DE PRODUCTOS FARMACEÚTICOS EXPORTADOS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "5-07-02-00-00-00",
+    "nombre": "COSTO DE MAQUINARIAS Y EQUIPOS EXPORTADOS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "5-07-03-00-00-00",
+    "nombre": "COSTO DE OTROS PRODUCTOS INDUSTRIALIZADOS EXPORTADOS",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "5-08-00-00-00-00",
+    "nombre": "COSTO DE OTROS PRODUCTOS EXPORTADOS",
+    "nivel": 2,
+    "imputable": true
+  },
+  {
+    "codigo": "5-09-00-00-00-00",
+    "nombre": "COSTO DE SERVICIOS GRAVADOS",
+    "nivel": 2,
+    "imputable": true
+  },
+  {
+    "codigo": "5-10-00-00-00-00",
+    "nombre": "COSTO DE VENTAS DE BIENES - REGÍMENES ESPECIALES",
+    "nivel": 2,
+    "imputable": false
+  },
+  {
+    "codigo": "5-10-01-00-00-00",
+    "nombre": "COSTO DE VENTAS DE MERCADERÍAS - RÉGIMEN DE TURISMO",
+    "nivel": 3,
+    "imputable": false
+  },
+  {
+    "codigo": "5-10-01-01-00-00",
+    "nombre": "COSTO DE VENTAS A EXTRANJEROS",
+    "nivel": 4,
+    "imputable": true
+  },
+  {
+    "codigo": "5-10-01-02-00-00",
+    "nombre": "COSTO DE VENTAS A DISTRIBUIDORES LOCALES",
+    "nivel": 4,
+    "imputable": true
+  },
+  {
+    "codigo": "5-10-01-03-00-00",
+    "nombre": "COSTO DE VENTAS A CLIENTES LOCALES",
+    "nivel": 4,
+    "imputable": true
+  },
+  {
+    "codigo": "5-10-02-00-00-00",
+    "nombre": "COSTO DE VENTAS DE MERCADERÍAS - ZONA FRANCA",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "5-10-03-00-00-00",
+    "nombre": "COSTO DE VENTAS POR RÉGIMEN DE MAQUILA",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "5-10-04-00-00-00",
+    "nombre": "COSTO DE VENTAS BAJO OTROS REGÍMENES ESPECIALES",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "5-11-00-00-00-00",
+    "nombre": "COSTO DE VENTAS EXENTAS DEL IVA",
+    "nivel": 2,
+    "imputable": true
+  },
+  {
     "codigo": "6-00-00-00-00-00",
     "nombre": "GANANCIAS (O PÉRDIDAS) BRUTAS EN VENTAS",
     "nivel": 1,
@@ -1240,6 +1630,60 @@
     "nombre": "INGRESOS POR ACTIVOS BIOLÓGICOS",
     "nivel": 1,
     "imputable": false
+  },
+  {
+    "codigo": "7-01-00-00-00-00",
+    "nombre": "INGRESOS POR PRODUCCIÓN Y/O TENENCIA DE ACTIVOS BIOLÓGICOS",
+    "nivel": 2,
+    "imputable": false
+  },
+  {
+    "codigo": "7-01-01-00-00-00",
+    "nombre": "INGRESOS POR PRODUCCIÓN Y/O TENENCIA DE BIENES DEL SECTOR AGRÍCOLA",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "7-01-02-00-00-00",
+    "nombre": "INGRESOS POR PRODUCCIÓN Y/O TENENCIA DE GANADO",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "7-01-03-00-00-00",
+    "nombre": "INGRESOS POR PRODUCCIÓN Y/O TENENCIA DE BIENES DE LA ACTIVIDAD FORESTAL",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "7-02-00-00-00-00",
+    "nombre": "(-) COSTO DE PRODUCCIÓN Y/O TENENCIA DE ACTIVOS BIOLÓGICOS",
+    "nivel": 2,
+    "imputable": false
+  },
+  {
+    "codigo": "7-02-01-00-00-00",
+    "nombre": "(-) COSTO DE PRODUCCIÓN Y/O TENENCIA DE BIENES DEL SECTOR AGRÍCOLA",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "7-02-02-00-00-00",
+    "nombre": "(-) COSTO DE PRODUCCIÓN Y/O TENENCIA DE GANADO",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "7-02-03-00-00-00",
+    "nombre": "(-) COSTO DE PRODUCCIÓN Y/O TENENCIA DE BIENES DE LA ACTIVIDAD FORESTAL",
+    "nivel": 3,
+    "imputable": true
+  },
+  {
+    "codigo": "7-02-04-00-00-00",
+    "nombre": "(-) MERMAS Y MORTANDAD",
+    "nivel": 3,
+    "imputable": true
   },
   {
     "codigo": "8-00-00-00-00-00",
@@ -1591,49 +2035,49 @@
   },
   {
     "codigo": "15-03-01-00-00-00",
-    "nombre": "SUELDOS Y JORNALES",
+    "nombre": "GASTOS VARIOS (GND)",
     "nivel": 3,
     "imputable": true
   },
   {
     "codigo": "15-03-02-00-00-00",
-    "nombre": "APORTE PATRONAL",
+    "nombre": "COMBUSTIBLES (GND)",
     "nivel": 3,
     "imputable": true
   },
   {
     "codigo": "15-03-03-00-00-00",
-    "nombre": "OTROS BENEFICIOS AL PERSONAL",
+    "nombre": "REMUNERACION PERSONAL SUPERIOR (GND)",
     "nivel": 3,
     "imputable": true
   },
   {
     "codigo": "15-03-04-00-00-00",
-    "nombre": "AGUINALDO",
+    "nombre": "HONORARIOS (GND)",
     "nivel": 3,
     "imputable": true
   },
   {
     "codigo": "15-03-05-00-00-00",
-    "nombre": "SUELDOS Y JORNALES",
+    "nombre": "MULTAS (GND)",
     "nivel": 3,
     "imputable": true
   },
   {
     "codigo": "15-03-06-00-00-00",
-    "nombre": "APORTE PATRONAL",
+    "nombre": "SUELDOS (GND)",
     "nivel": 3,
     "imputable": true
   },
   {
     "codigo": "15-03-07-00-00-00",
-    "nombre": "OTROS BENEFICIOS AL PERSONAL",
+    "nombre": "RETENCION 2051/03 (GND)",
     "nivel": 3,
     "imputable": true
   },
   {
     "codigo": "15-03-08-00-00-00",
-    "nombre": "AGUINALDO",
+    "nombre": "RESERVA LEGAL (GND)",
     "nivel": 3,
     "imputable": true
   },
