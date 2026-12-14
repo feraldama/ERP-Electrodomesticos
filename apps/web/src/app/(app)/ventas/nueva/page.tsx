@@ -18,6 +18,7 @@ import { useToast } from "@/components/ui/Toast";
 import { ArticleAutocomplete } from "@/components/ArticleAutocomplete";
 import { useArticleRowFocus } from "@/lib/useArticleRowFocus";
 import { desglosarIvaIncluido } from "@/lib/iva";
+import { addMonthsStr, cronogramaVencimientos } from "@/lib/cuotas";
 import { Trash2 } from "lucide-react";
 
 interface Line {
@@ -40,17 +41,6 @@ function today() {
   return hoyYmd();
 }
 
-// Suma n meses a una fecha yyyy-mm-dd y devuelve yyyy-mm-dd (fecha local, sin TZ).
-function addMonthsStr(iso: string, n: number): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  const date = new Date(y, m - 1, d);
-  date.setMonth(date.getMonth() + n);
-  const yy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const dd = String(date.getDate()).padStart(2, "0");
-  return `${yy}-${mm}-${dd}`;
-}
-
 function NuevaVentaInner() {
   const { companyId } = useAuth();
   const { notify } = useToast();
@@ -71,8 +61,12 @@ function NuevaVentaInner() {
   const [stockMap, setStockMap] = useState<Record<number, number>>({});
   const [pagos, setPagos] = useState<Record<string, string>>({});
   const [cuotasInput, setCuotasInput] = useState("");
-  // Fecha de vencimiento de cada cuota (yyyy-mm-dd). Se regenera al cambiar el nro de
-  // cuotas o la fecha de la venta; el usuario puede editar cada una.
+  // Vencimiento de la cuota 1 (yyyy-mm-dd). Por defecto fecha de la venta + 1 mes; si el
+  // usuario lo elige a mano (primerVencManual) se respeta aunque cambie la fecha de la venta.
+  const [primerVenc, setPrimerVenc] = useState("");
+  const [primerVencManual, setPrimerVencManual] = useState(false);
+  // Fecha de vencimiento de cada cuota (yyyy-mm-dd). Se regenera desde el primer
+  // vencimiento al cambiar el nro de cuotas o el primer vencimiento; cada una es editable.
   const [vencimientos, setVencimientos] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [addWh, setAddWh] = useState(false);
@@ -322,26 +316,35 @@ function NuevaVentaInner() {
   const cuotaAprox = esCredito && nCuotas > 0 ? Math.floor(totals.total / nCuotas) : 0;
   const faltaContado = totals.total - pagosSum; // >0 falta, <0 sobra (solo contado)
 
-  // Regenera los vencimientos por defecto (fecha + i meses) al cambiar el nro de cuotas
-  // o la fecha. Cualquier edicion manual se pierde al cambiar esos parametros (el
-  // cronograma cambia). En contado se limpian.
+  // Primer vencimiento por defecto: fecha de la venta + 1 mes, mientras el usuario no lo
+  // haya elegido a mano. Al pasar a contado vuelve al calculo automatico.
   useEffect(() => {
-    if (!esCredito || nCuotas < 1) {
-      setVencimientos([]);
+    if (!esCredito) {
+      setPrimerVencManual(false);
       return;
     }
-    setVencimientos(Array.from({ length: nCuotas }, (_, i) => addMonthsStr(fecha, i + 1)));
-  }, [esCredito, nCuotas, fecha]);
+    if (!primerVencManual) setPrimerVenc(addMonthsStr(fecha, 1));
+  }, [esCredito, fecha, primerVencManual]);
 
-  // Edita el vencimiento de la cuota i. Si es la primera, re-basa todo el cronograma
-  // (cuota 1 = fecha elegida, y cada cuota siguiente = esa fecha + N meses). El resto
-  // de las cuotas solo cambian la propia.
+  // Regenera los vencimientos (primer vencimiento + i meses) al cambiar el nro de cuotas
+  // o el primer vencimiento. Las ediciones manuales de las cuotas 2 en adelante se
+  // pierden al cambiar esos parametros (el cronograma cambia). En contado se limpian.
+  useEffect(() => {
+    setVencimientos(esCredito ? cronogramaVencimientos(primerVenc, nCuotas) : []);
+  }, [esCredito, nCuotas, primerVenc]);
+
+  // Cambia el primer vencimiento (campo junto a "Cuotas" o la cuota 1 de la grilla):
+  // re-basa todo el cronograma.
+  function cambiarPrimerVenc(value: string) {
+    setPrimerVenc(value);
+    setPrimerVencManual(true);
+  }
+
+  // Edita el vencimiento de la cuota i. La primera re-basa el cronograma; el resto solo
+  // cambian la propia.
   function setVencimiento(i: number, value: string) {
-    setVencimientos((vs) =>
-      i === 0 && value
-        ? vs.map((_, j) => addMonthsStr(value, j))
-        : vs.map((x, j) => (j === i ? value : x))
-    );
+    if (i === 0) return cambiarPrimerVenc(value);
+    setVencimientos((vs) => vs.map((x, j) => (j === i ? value : x)));
   }
 
   // Cronograma de cuotas (espejo del backend): las cuotas se calculan sobre el TOTAL y
@@ -399,8 +402,14 @@ function NuevaVentaInner() {
     } else {
       if (nCuotas < 1) return notify("error", "Indica la cantidad de cuotas");
       if (pagosSum > totals.total) return notify("error", "La entrega no puede superar el total");
-      if (saldoFinanciar > 0 && vencimientos.some((v) => !v)) {
-        return notify("error", "Completa la fecha de vencimiento de todas las cuotas");
+      if (saldoFinanciar > 0) {
+        if (!primerVenc) return notify("error", "Indica el vencimiento de la primera cuota");
+        if (primerVenc < fecha) {
+          return notify("error", "El vencimiento de la primera cuota no puede ser anterior a la fecha de la venta");
+        }
+        if (vencimientos.some((v) => !v)) {
+          return notify("error", "Completa la fecha de vencimiento de todas las cuotas");
+        }
       }
     }
 
@@ -657,6 +666,15 @@ function NuevaVentaInner() {
                     onChange={(e) => setCuotasInput(e.target.value)}
                     className="w-20 rounded-lg border border-border px-2 py-1 text-right text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
+                  <label htmlFor="primer-venc" className="ml-3 text-sm text-secondary">1er vencimiento</label>
+                  <input
+                    id="primer-venc"
+                    type="date"
+                    min={fecha}
+                    value={primerVenc}
+                    onChange={(e) => cambiarPrimerVenc(e.target.value)}
+                    className="rounded-lg border border-border px-2 py-1 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
                 </div>
               )}
             </div>
@@ -727,6 +745,7 @@ function NuevaVentaInner() {
                         <span className="w-16 shrink-0 text-xs font-medium text-slate-500">Cuota {i + 1}</span>
                         <input
                           type="date"
+                          min={fecha}
                           value={v}
                           onChange={(e) => setVencimiento(i, e.target.value)}
                           disabled={pagada}
